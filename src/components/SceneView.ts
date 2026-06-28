@@ -18,23 +18,20 @@ export class SceneView {
   render(): void {
     this.container.innerHTML = "";
 
-    // wrapper = กล่องนอกสุด ครอบฉากและ HUD ไว้ด้วยกัน
-    const wrapper = document.createElement("div");
-    wrapper.style.cssText = "position:relative; width:100%; height:100vh; overflow:hidden;";
-
     // sceneEl = div ฉากจริงที่ถูก CSS transform ให้เอียงเป็น isometric
     // ใช้ class .scene ที่นิยามไว้ใน main.css
+    // ใส่โดยตรงใน .scene-layer (container) ไม่ต้องมี wrapper อีกแล้ว
+    // เพราะ .scene-layer เป็น position:fixed ครอบ viewport — ไม่มี overflow:hidden มาตัดขอบ
     const sceneEl = document.createElement("div");
     sceneEl.className = "scene";
     this.sceneEl = sceneEl;
 
-    // วาด target spot และ placed items ทุกชิ้น
+    // วาด target spot ทุกชิ้น
     this.level.items.forEach((item) => {
       sceneEl.appendChild(this.createTargetSpot(item));
     });
 
-    wrapper.appendChild(sceneEl);
-    this.container.appendChild(wrapper);
+    this.container.appendChild(sceneEl);
   }
 
   // วาด target spot = วงกลมจางๆ บอกว่าของชิ้นนี้ต้องวางตรงไหน
