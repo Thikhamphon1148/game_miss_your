@@ -2,7 +2,7 @@ import { SceneItem } from "../types/gameTypes";
 
 // ItemView = component ที่รับผิดชอบ item 1 ชิ้น — วาดและจัดการการลาก
 // รับ 4 อย่าง:
-//   container = #app (item ลอยอยู่ใน #app ไม่ใช่ใน .scene เพื่อให้ลากได้อิสระ)
+//   container = .items-layer (position:fixed ครอบ viewport — item ลอยเหนือฉากได้อิสระ)
 //   item      = ข้อมูล item ชิ้นนี้
 //   sceneEl   = element ของฉาก ใช้คำนวณพิกัด flat จากพิกัดหน้าจอ
 //   onDrop    = callback เรียกเมื่อผู้เล่นปล่อย item พร้อมพิกัด flat ในฉาก
@@ -139,7 +139,7 @@ export class ItemView {
   snapToCorrect(): void {
     if (!this.el) return;
 
-    // ย้ายจาก #app → .scene
+    // ย้ายจาก .items-layer → .scene
     this.container.removeChild(this.el);
     this.sceneEl.appendChild(this.el);
 
