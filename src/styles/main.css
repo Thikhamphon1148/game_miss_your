@@ -1,0 +1,102 @@
+/* reset: ลบ margin/padding ที่เบราว์เซอร์ใส่มาเองโดยปริยาย */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  background-color: #1a1a2e;
+  min-height: 100vh;
+  font-family: sans-serif;
+  color: #eee;
+}
+
+/* #app: จุด mount สำหรับ LevelSelectView เท่านั้น
+   ไม่มี overflow:hidden แล้ว เพราะฉากใช้ layer system แทน */
+#app {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+}
+
+/* --- 3-layer system สำหรับหน้า playing ---
+   แต่ละ layer เป็น position:fixed ครอบ viewport ทั้งหมด
+   ไม่ถูก #app จำกัด ฉากลอยได้อิสระ ไม่โดนตัดขอบ
+
+   inset: 0 = top:0; right:0; bottom:0; left:0 (shorthand)
+   pointer-events: none บน layer เพื่อไม่ให้ layer เองดัก event
+   ปล่อยให้ element ลูก (item, ปุ่ม) จัดการ event ของตัวเองแทน */
+
+.scene-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* items-layer อยู่เหนือ scene-layer เสมอ
+   ของที่ลอยอยู่จะไม่ถูกฉากบัง */
+.items-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none; /* layer ไม่ดัก event — item ลูกดักเอง */
+}
+
+/* hud-layer อยู่บนสุด ปุ่มและ timer ต้องกดได้เสมอ */
+.hud-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none; /* layer ไม่ดัก event — ปุ่มลูกดักเอง */
+}
+
+/* .scene: ฉากเกม isometric ลอยอยู่กลาง viewport
+   อยู่ใน .scene-layer ซึ่งเป็น fixed → ไม่โดน #app ตัดขอบอีกแล้ว
+   Phase 4-5: แทน DOMMatrix block ใน ItemView ด้วย Wasm call */
+.scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotateX(60deg) rotateZ(45deg);
+  transform-style: preserve-3d;
+  width: 800px;
+  height: 600px;
+  background-color: #2d5a27;
+  border: 2px solid #4a7a44;
+}
+
+/* .item: กล่อง placeholder แทน sprite
+   pointer-events: auto เพื่อรับ drag event แม้ parent layer จะเป็น none */
+.item {
+  position: absolute;
+  cursor: grab;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: white;
+  user-select: none;
+  pointer-events: auto;
+}
+
+.item:active { cursor: grabbing; }
+
+.item--small  { width: 32px;  height: 32px;  background-color: #e07b54; }
+.item--medium { width: 52px;  height: 52px;  background-color: #5b8dd9; }
+.item--large  { width: 72px;  height: 72px;  background-color: #7bc67e; }
+
+/* .hud: แถบ timer + ปุ่ม ติดขอบล่างหน้าจอ
+   pointer-events: auto เพราะมีปุ่มที่ต้องกดได้ */
+.hud {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  pointer-events: auto;
+}

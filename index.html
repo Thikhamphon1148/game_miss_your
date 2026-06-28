@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport: ทำให้หน้าเว็บ scale ถูกต้องบนมือถือและ iPad -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tidying Game</title>
+    <link rel="stylesheet" href="/src/styles/main.css" />
+  </head>
+  <body>
+    <!-- #app = จุดเริ่มต้นของเกมทั้งหมด components จะ render เข้ามาในนี้ -->
+    <div id="app"></div>
+
+    <!-- type="module" = บอกเบราว์เซอร์ว่าไฟล์นี้ใช้ import/export (ES module) -->
+    <!-- Vite จะแปลง .ts → JS ให้อัตโนมัติตอน dev -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

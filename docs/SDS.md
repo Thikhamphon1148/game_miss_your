@@ -96,14 +96,37 @@ Not tested via TDD: `components/*` (rendering/drag UI) — verified by manual pl
 
 Scene is visually tilted (isometric) via CSS, but underlying coordinates used for game logic remain flat (plain 2D, no trig). Visual tilt and logic coordinates are fully decoupled.
 
+### Phase 1-3: DOMMatrix inverse (TypeScript)
+
+Screen-to-flat coordinate conversion is handled in `ItemView` (components/) using the browser's built-in `DOMMatrix.inverse()` before passing the position to core logic.
+
+```typescript
+// In ItemView.onPointerUp() — convert clientX/Y to flat scene coordinate
+const matrix = new DOMMatrix(getComputedStyle(sceneEl).transform);
+const flat = matrix.inverse().transformPoint(new DOMPoint(screenX, screenY));
+// → pass flat as currentPosition to isPlacedCorrectly()
+```
+
+`transformCoordinate()` in core remains a no-op — receives flat, returns flat —
+because the coordinate is already converted by ItemView before reaching core.
+
 ```typescript
 function transformCoordinate(pos: {x: number, y: number}): {x: number, y: number} {
-  return pos; // current: no-op (flat approach)
-  // future: return wasmModule.convertToIsometric(pos); (true isometric math via Rust+Wasm, Phase 4-5)
+  return pos; // Phase 1-3: flat → flat (no-op)
 }
 ```
 
-This is the designated upgrade point for Phase 4-5 (Rust + WebAssembly) — only this function changes when upgrading to true isometric math; no other code needs modification.
+### Phase 4-5: Rust + WebAssembly
+
+Replace the DOMMatrix block in `ItemView` with a Wasm call.
+No other files need to change.
+
+```typescript
+// Phase 4-5 replacement in ItemView.onPointerUp():
+const flat = wasmModule.screenToFlat(screenX, screenY, sceneEl);
+```
+
+This is the designated upgrade point — only `ItemView.ts` changes when upgrading to true isometric math.
 
 ## 7. File Structure
 

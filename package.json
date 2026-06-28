@@ -4,6 +4,7 @@
   "description": "Tidying game เรียนรู้การเขียนโค้ดผ่านการสร้างเกมจัดของให้เข้าที่",
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "tsc",
     "test": "vitest run",
     "test:watch": "vitest"

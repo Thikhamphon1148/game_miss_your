@@ -1,43 +1,51 @@
 # Tidying Game Project
 
-โปรเจ็คเรียนรู้การเขียนโค้ด ผ่านการสร้างเกมจัดของให้เข้าที่ (tidying game)
-**เป้าหมายหลักคือการเรียนรู้ ไม่ใช่ตัวเกม** — ผู้ใช้เป็นมือใหม่ ต้องการเข้าใจโค้ดทุกบรรทัด ไม่ใช่แค่ได้โค้ดที่ใช้งานได้
+A learn-to-code project, built through making a tidying game (drag items into correct spots).
+**Primary goal: learning, not the game itself** — the user is a beginner who wants to understand every line of code, not just get working code.
 
-## เอกสารหลัก (อ่านก่อนเขียนโค้ดเสมอ)
-- `docs/GDD.md` — กลไกเกมทั้งหมด
-- `docs/user-stories.md` — 19 ข้อ requirement
-- `docs/SDS.md` — โครงสร้างเทคนิค data structure, เกณฑ์ตำแหน่ง, state management
+## Core docs (always read before writing code)
+- `docs/GDD.md` — full game mechanics
+- `docs/user-stories.md` — 19 requirements
+- `docs/SDS.md` — technical design: data structures, placement thresholds, state management
 
-## Stack ปัจจุบัน (ขั้น 1-3 ของแผน)
-- TypeScript (เขียนดิบ ไม่ใช้ framework)
-- Node.js ผ่าน nvm-windows (เวอร์ชันดูใน .nvmrc)
+## Current stack (Phase 1-3 of the plan)
+- TypeScript (vanilla, no framework)
+- Node.js via nvm-windows (version in .nvmrc)
 - Test: vitest
 
-## Stack อนาคต (ยังไม่ติดตั้ง รออยู่)
-- Rust + WebAssembly — สำหรับคำนวณพิกัด isometric แบบเต็มรูปแบบ (ขั้น 4-5)
-- Go — สำหรับ network/server (ขั้น 6)
+## Future stack (not installed yet, planned)
+- Rust + WebAssembly — for full isometric coordinate math (Phase 4-5)
+- Go — for network/server (Phase 6)
 
-## Architecture: MVC แบบเบา + Component-based
-- `src/core/` = ตรรกะเกมล้วนๆ **ห้ามอ้างอิง DOM/UI เด็ดขาด** ต้องทดสอบได้โดยไม่เปิดเกมจริง
-- `src/components/` = ส่วนแสดงผล จับ event, วาดจอ
-- `src/data/` = ข้อมูลด่าน (เพิ่มด่านใหม่ = เพิ่มไฟล์ใหม่ใน data/ เท่านั้น ห้ามแก้ core/components)
-- `src/types/` = type/interface กลาง
+## Architecture: Lightweight MVC + Component-based
+- `src/core/` = pure game logic. **Must never reference DOM/UI.** Must be testable without opening the game.
+- `src/components/` = rendering, event handling, screen drawing
+- `src/data/` = level definitions (new level = new file in data/ only, never edit core/components)
+- `src/types/` = shared type/interface definitions
 
-## กฎการคำนวณพิกัด (สำคัญ)
-ใช้ **Flat Coordinate** — ภาพดูเอียงเป็น isometric ด้วย CSS แต่พิกัดที่คำนวณจริง (correctPosition, currentPosition) เป็นพิกัดราบธรรมดา ห้ามผสมตรรกะการแปลงมุมเข้าไปใน core logic ตรงๆ ให้ผ่านฟังก์ชัน `transformCoordinate()` เผื่อไว้เสมอ (ตอนนี้ return ค่าเดิม รออัปเกรดเป็น Rust+Wasm ทีหลัง)
+## Coordinate rule (important)
+Use **Flat Coordinate** approach — the scene looks tilted (isometric) via CSS, but the actual coordinates used for logic (correctPosition, currentPosition) stay flat/plain. Never mix angle-transform logic directly into core logic — always route through the `transformCoordinate()` function (currently a no-op, returns input unchanged; will be upgraded to Rust+Wasm later).
 
 ## Conventions
-- ก่อนแก้ไขโค้ดที่มีอยู่แล้ว ให้ commit ก่อนเสมอ
-- ฟังก์ชันใน `core/` ที่เป็นหัวใจเกม (เช่น isPlacedCorrectly, checkLevelComplete) **ต้องเขียน test ก่อนเขียนฟังก์ชันจริง (TDD)**
-- ฟังก์ชันใน `components/` ไม่ต้องทำ TDD (ทดสอบด้วยการเล่นจริงแทน)
-- ถ้าจุดไหนใน SDS ไม่ชัดพอจะเขียนโค้ดได้ ให้ถามก่อน อย่าเดาเอง
-- อธิบายแนวคิด/ขั้นตอนก่อนเขียนโค้ดเสมอ รอผู้ใช้โอเคก่อนเขียนจริง
-- สั่งงานทีละฟังก์ชันเล็กๆ ไม่เขียนรวดเดียวทั้งระบบ
+- Always commit before modifying existing code
+- Core gameplay functions (e.g. isPlacedCorrectly, checkLevelComplete) **must have tests written before the real implementation (TDD)**
+- Functions in `components/` skip TDD (verified by manual play instead)
+- If anything in SDS is unclear, ask before writing code — never guess
+- Always explain the plan/approach before writing code, wait for user confirmation first
+- Work in small, single-function increments — never write the whole system in one go
 
-## ไม่ใช้ Skill.md จาก community ในรอบเขียนโค้ดแรก
-เขียนโค้ดให้ทำงานได้ตาม SDS ของโปรเจ็คนี้ให้ครบก่อน ค่อยนำ skill.md อ้างอิง (ดู `docs/external-skills-reference.md`) มาเทียบปรับปรุงทีหลัง
+## Code explanation rule (most important — user is a beginner)
+Every time code is written (small file or large), always explain it like this, without needing to be asked again:
+1. Explain line-by-line or by logical group, in plain language — not just a literal translation of the code
+2. Explain why this approach was chosen over alternatives (reasoning behind the pattern/syntax)
+3. If any syntax or technical term appears for the first time in this project, define it inline
+4. If the code connects to another file/function, explain how and why
+Never skip this explanation step even if the user doesn't explicitly ask in that turn — this is the default behavior for all code in this project.
 
-## เกณฑ์ตำแหน่งวางของ (อ้างอิงจาก SDS)
+## Do not use community Skill.md files during the first implementation pass
+Build working code per this project's own SDS first. Only consult external skill.md references (see `docs/external-skills-reference.md`) afterward, for refactoring.
+
+## Placement threshold (from SDS)
 ```typescript
 const PLACEMENT_THRESHOLD: Record<ItemSize, number> = {
   small: 20,
@@ -46,7 +54,7 @@ const PLACEMENT_THRESHOLD: Record<ItemSize, number> = {
 };
 ```
 
-## คำสั่งที่ใช้บ่อย
+## Common commands
 - `npm run build` — compile TypeScript
-- `npm test` — รัน test ทั้งหมด
-- `npm run test:watch` — รัน test แบบ watch mode
+- `npm test` — run all tests
+- `npm run test:watch` — run tests in watch mode
