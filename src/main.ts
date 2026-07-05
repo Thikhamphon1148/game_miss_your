@@ -5,6 +5,7 @@ import { SceneView } from "./components/SceneView";
 import { ItemView } from "./components/ItemView";
 import { TimerDisplay } from "./components/TimerDisplay";
 import { BoxButton } from "./components/BoxButton";
+import { FeedbackEffects } from "./components/FeedbackEffects";
 import { isPlacedCorrectly } from "./core/itemPlacement";
 import { checkLevelComplete } from "./core/levelLogic";
 import { checkWinOrLose } from "./core/gameState";
@@ -128,6 +129,9 @@ function renderPlaying() {
   // releasedCount = นับว่ามีกี่ชิ้นถูกปล่อยออกมาแล้ว ใช้กระจายตำแหน่งลอยไม่ให้ทับกัน
   let releasedCount = 0;
 
+  // feedbackEffects = เล่น animation ตอนวาง item ถูกตำแหน่ง
+  const feedbackEffects = new FeedbackEffects();
+
   // createFloatingItem = สร้าง ItemView ให้ item 1 ชิ้น แล้วปล่อยให้ลอย
   // แยกเป็นฟังก์ชันเพื่อให้ BoxButton เรียกซ้ำได้ทุกครั้งที่กด (แทนที่จะ render ตายตัวครั้งเดียว)
   function createFloatingItem(item: (typeof level.items)[number]) {
@@ -141,7 +145,12 @@ function renderPlaying() {
 
       if (isPlacedCorrectly(droppedItem)) {
         droppedItem.status = "placed";
-        itemViews.get(droppedItem.id)?.snapToCorrect();
+        const placedView = itemViews.get(droppedItem.id);
+        placedView?.snapToCorrect();
+
+        const placedEl = placedView?.getEl();
+        if (placedEl) feedbackEffects.playCorrectPlacement(placedEl);
+
         sceneView.updateItem(droppedItem);
 
         const outcome = checkWinOrLose(level, state.timeRemaining);

@@ -160,4 +160,9 @@ export class ItemView {
     this.el.style.left = `${this.elStartLeft}px`;
     this.el.style.top = `${this.elStartTop}px`;
   }
+
+  // getEl = คืน element ของ item ให้ main.ts ส่งต่อให้ FeedbackEffects เล่น animation ได้
+  getEl(): HTMLDivElement | null {
+    return this.el;
+  }
 }
