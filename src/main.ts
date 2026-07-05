@@ -3,9 +3,11 @@ import { levelRegistry } from "./data/levelRegistry";
 import { LevelSelectView } from "./components/LevelSelectView";
 import { SceneView } from "./components/SceneView";
 import { ItemView } from "./components/ItemView";
+import { TimerDisplay } from "./components/TimerDisplay";
 import { isPlacedCorrectly } from "./core/itemPlacement";
 import { checkLevelComplete } from "./core/levelLogic";
 import { checkWinOrLose } from "./core/gameState";
+import { tickTimer } from "./core/timer";
 
 // ดึง element #app จาก index.html มาเป็นจุดวาง UI ทั้งหมด
 // ! (non-null assertion) = บอก TypeScript ว่าเราแน่ใจว่า element นี้มีอยู่จริง
@@ -19,6 +21,18 @@ let state: GameState = {
   currentLevel: null,
   timeRemaining: 0,
 };
+
+// timerInterval = id ของ setInterval ที่กำลังทำงานอยู่
+// เก็บไว้เพื่อ clearInterval() ได้เมื่อด่านจบหรือออกจากหน้า playing
+// ถ้าไม่ clear: timer จะยังเดินต่อแม้ด่านจบแล้ว
+let timerInterval: ReturnType<typeof setInterval> | null = null;
+
+function stopTimer() {
+  if (timerInterval !== null) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
 
 // render = ฟังก์ชันหลักที่ตัดสินใจว่าจะแสดงหน้าไหน
 // เรียกใหม่ทุกครั้งที่ state เปลี่ยน
@@ -37,8 +51,7 @@ function render() {
 // --- screens (จะถูกแทนด้วย component จริงทีละตัว) ---
 
 function renderLevelSelect() {
-  // ใช้ LevelSelectView component จริงแทน placeholder
-  // ส่ง callback เข้าไปเพื่อรับเหตุการณ์ "ผู้เล่นเลือกด่าน" กลับมา
+  stopTimer(); // หยุด timer ถ้าผู้เล่นออกจากด่านกลางคัน
   const view = new LevelSelectView(app, (level) => {
     state = { appState: "playing", currentLevel: level, timeRemaining: level.timeLimit };
     render();
@@ -85,6 +98,26 @@ function renderPlaying() {
   const sceneEl = sceneView.getSceneEl();
   if (!sceneEl) return;
 
+  // วาด timer ใน hud-layer และเริ่มนับถอยหลัง
+  const timerDisplay = new TimerDisplay(hudLayer);
+  timerDisplay.render(state.timeRemaining);
+
+  stopTimer(); // หยุด timer เก่าถ้ามี (กันกรณีกลับมาเล่นใหม่)
+  timerInterval = setInterval(() => {
+    state.timeRemaining = tickTimer(state.timeRemaining);
+    timerDisplay.update(state.timeRemaining);
+
+    // ตรวจสอบแพ้เมื่อเวลาหมด (checkWinOrLose จัดการ logic ให้)
+    if (state.timeRemaining === 0) {
+      stopTimer();
+      const outcome = checkWinOrLose(level, state.timeRemaining);
+      if (outcome === "level_lost") {
+        state = { appState: "level_lost", currentLevel: null, timeRemaining: 0 };
+        render();
+      }
+    }
+  }, 1000);
+
   const itemViews = new Map<string, ItemView>();
 
   // items-layer เป็น position:fixed ครอบ viewport ทั้งหมด
@@ -110,6 +143,7 @@ function renderPlaying() {
 
         const outcome = checkWinOrLose(level, state.timeRemaining);
         if (outcome === "level_won") {
+          stopTimer();
           state = { appState: "level_won", currentLevel: null, timeRemaining: 0 };
           render();
         }
