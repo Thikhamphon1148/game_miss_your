@@ -11,7 +11,9 @@ export class TimerDisplay {
 
   render(timeRemaining: number): void {
     const el = document.createElement("div");
-    el.className = "hud";
+    // ไม่ใช้ className="hud" เพราะ .hud ใน main.css ตั้ง bottom:24px ไว้ให้ BoxButton
+    // ถ้าใช้ class เดียวกัน element นี้จะโดน bottom:24px ทับ รวมกับ top:24px ที่ตั้งเอง
+    // → position:absolute ที่มีทั้ง top และ bottom แต่ไม่มี height จะถูกยืดเต็มพื้นที่ระหว่างสอง
     el.style.cssText = `
       position: absolute;
       top: 24px;
