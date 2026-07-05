@@ -4,6 +4,7 @@ import { LevelSelectView } from "./components/LevelSelectView";
 import { SceneView } from "./components/SceneView";
 import { ItemView } from "./components/ItemView";
 import { TimerDisplay } from "./components/TimerDisplay";
+import { BoxButton } from "./components/BoxButton";
 import { isPlacedCorrectly } from "./core/itemPlacement";
 import { checkLevelComplete } from "./core/levelLogic";
 import { checkWinOrLose } from "./core/gameState";
@@ -123,17 +124,19 @@ function renderPlaying() {
   // items-layer เป็น position:fixed ครอบ viewport ทั้งหมด
   // left/top ของ item จึงเป็นพิกัด viewport โดยตรง ไม่ต้องลบ offset ของ container
   const sceneRect = sceneEl.getBoundingClientRect();
-  const INITIAL_VISIBLE = 5;
 
-  level.items.slice(0, INITIAL_VISIBLE).forEach((item, index) => {
-    item.status = "floating";
+  // releasedCount = นับว่ามีกี่ชิ้นถูกปล่อยออกมาแล้ว ใช้กระจายตำแหน่งลอยไม่ให้ทับกัน
+  let releasedCount = 0;
 
-    // กระจายใต้ bounding box ของฉาก (viewport coords)
-    const startLeft = sceneRect.left + index * 90;
+  // createFloatingItem = สร้าง ItemView ให้ item 1 ชิ้น แล้วปล่อยให้ลอย
+  // แยกเป็นฟังก์ชันเพื่อให้ BoxButton เรียกซ้ำได้ทุกครั้งที่กด (แทนที่จะ render ตายตัวครั้งเดียว)
+  function createFloatingItem(item: (typeof level.items)[number]) {
+    const startLeft = sceneRect.left + releasedCount * 90;
     const startTop = sceneRect.bottom + 16;
+    releasedCount++;
 
     // ส่ง itemsLayer แทน app — item ลอยใน items-layer เหนือฉากเสมอ
-    const view = new ItemView(itemsLayer, item, sceneEl, (droppedItem, scenePos) => {
+    const view = new ItemView(itemsLayer, item, sceneEl!, (droppedItem, scenePos) => {
       droppedItem.currentPosition = scenePos;
 
       if (isPlacedCorrectly(droppedItem)) {
@@ -154,7 +157,14 @@ function renderPlaying() {
 
     view.render(startLeft, startTop);
     itemViews.set(item.id, view);
+  }
+
+  // BoxButton = ปุ่มกดปล่อย item ทีละชิ้นจากที่ยังเป็น "in_box"
+  // onRelease callback เรียก createFloatingItem() ให้ item ที่เพิ่งถูกปล่อย
+  const boxButton = new BoxButton(hudLayer, level.items, (releasedItem) => {
+    createFloatingItem(releasedItem);
   });
+  boxButton.render();
 }
 
 function renderLevelWon() {
