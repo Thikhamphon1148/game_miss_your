@@ -59,7 +59,10 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%) rotateX(60deg) rotateZ(45deg);
+  /* --zoom = ตัวแปร CSS ที่ SceneView.setZoom() แก้ค่าผ่าน JS
+     scale() ต่อท้าย rotate ไม่กระทบมุมเอียง แค่ขยาย/หดฉากทั้งชิ้น
+     default 1 ใช้ตอนยังไม่มีใครตั้งค่า --zoom */
+  transform: translate(-50%, -50%) rotateX(60deg) rotateZ(45deg) scale(var(--zoom, 1));
   transform-style: preserve-3d;
   width: 800px;
   height: 600px;

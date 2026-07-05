@@ -94,4 +94,12 @@ export class SceneView {
       spot.style.border = `2px solid ${this.spotColor(item)}`;
     }
   }
+
+  // setZoom = ปรับขนาดฉากผ่าน CSS variable --zoom (อ่านโดย .scene ใน main.css)
+  // clamp ค่าไว้ 0.5–2 กันผู้เล่นซูมจนฉากเล็ก/ใหญ่เกินจะเล่นได้
+  setZoom(scale: number): void {
+    if (!this.sceneEl) return;
+    const clamped = Math.min(2, Math.max(0.5, scale));
+    this.sceneEl.style.setProperty("--zoom", String(clamped));
+  }
 }

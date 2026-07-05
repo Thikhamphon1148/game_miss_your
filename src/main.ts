@@ -6,6 +6,7 @@ import { ItemView } from "./components/ItemView";
 import { TimerDisplay } from "./components/TimerDisplay";
 import { BoxButton } from "./components/BoxButton";
 import { FeedbackEffects } from "./components/FeedbackEffects";
+import { ZoomControls } from "./components/ZoomControls";
 import { isPlacedCorrectly } from "./core/itemPlacement";
 import { checkLevelComplete } from "./core/levelLogic";
 import { checkWinOrLose } from "./core/gameState";
@@ -106,6 +107,17 @@ function renderPlaying() {
 
   const sceneEl = sceneView.getSceneEl();
   if (!sceneEl) return;
+
+  // zoom = ระดับซูมปัจจุบันของฉาก เก็บไว้ที่นี่เพื่อบวก/ลบทีละ 0.1 ต่อการกดปุ่ม
+  let zoom = 1;
+  const ZOOM_STEP = 0.1;
+
+  const zoomControls = new ZoomControls(
+    hudLayer,
+    () => { zoom += ZOOM_STEP; sceneView.setZoom(zoom); },
+    () => { zoom -= ZOOM_STEP; sceneView.setZoom(zoom); }
+  );
+  zoomControls.render();
 
   // วาด timer ใน hud-layer และเริ่มนับถอยหลัง
   const timerDisplay = new TimerDisplay(hudLayer);
