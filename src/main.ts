@@ -36,6 +36,10 @@ function stopTimer() {
   }
 }
 
+// lastLevelId = จำไว้ว่าด่านล่าสุดที่กำลังเล่น/เพิ่งเล่นจบคือด่านไหน
+// ไม่ใส่ใน GameState เพราะ SDS ไม่ได้นิยาม field นี้ไว้ — เป็นแค่ตัวช่วยจำใน main.ts เอง
+let lastLevelId: string | null = null;
+
 // render = ฟังก์ชันหลักที่ตัดสินใจว่าจะแสดงหน้าไหน
 // เรียกใหม่ทุกครั้งที่ state เปลี่ยน
 function render() {
@@ -63,6 +67,9 @@ function renderLevelSelect() {
 
 function renderPlaying() {
   if (!state.currentLevel) return;
+
+  // จำ id ของด่านนี้ไว้ ใช้ตอน win (ปลดล็อกด่านถัดไป) หรือ lose (retry ด่านเดิม)
+  lastLevelId = state.currentLevel.id;
 
   // ล้าง layer เก่าออกก่อน (กรณีกลับมาเล่นใหม่)
   app.innerHTML = "";
@@ -177,11 +184,58 @@ function renderPlaying() {
 }
 
 function renderLevelWon() {
-  app.innerHTML = `<div style="text-align:center; padding:40px;"><h2>🎉 ชนะ!</h2></div>`;
+  app.innerHTML = "";
+
+  // ปลดล็อกด่านถัดไป (ถ้ามี) — หาตำแหน่งด่านที่เพิ่งเล่นจบใน levelRegistry แล้วดูตัวถัดไป
+  const finishedIndex = levelRegistry.findIndex((lvl) => lvl.id === lastLevelId);
+  const nextLevel = levelRegistry[finishedIndex + 1];
+  if (nextLevel) nextLevel.unlocked = true;
+
+  const wrapper = document.createElement("div");
+  wrapper.style.cssText = "text-align:center; padding:40px;";
+
+  const heading = document.createElement("h2");
+  heading.textContent = "🎉 ชนะ!";
+
+  const continueButton = document.createElement("button");
+  continueButton.textContent = "ไปต่อ";
+  continueButton.style.cssText = "font-size:18px; padding:10px 24px; margin-top:16px; cursor:pointer;";
+  continueButton.addEventListener("click", () => {
+    state = { appState: "level_select", currentLevel: null, timeRemaining: 0 };
+    render();
+  });
+
+  wrapper.appendChild(heading);
+  wrapper.appendChild(continueButton);
+  app.appendChild(wrapper);
 }
 
 function renderLevelLost() {
-  app.innerHTML = `<div style="text-align:center; padding:40px;"><h2>⏰ หมดเวลา</h2></div>`;
+  app.innerHTML = "";
+
+  const wrapper = document.createElement("div");
+  wrapper.style.cssText = "text-align:center; padding:40px;";
+
+  const heading = document.createElement("h2");
+  heading.textContent = "⏰ หมดเวลา";
+
+  const retryButton = document.createElement("button");
+  retryButton.textContent = "ลองใหม่";
+  retryButton.style.cssText = "font-size:18px; padding:10px 24px; margin-top:16px; cursor:pointer;";
+  retryButton.addEventListener("click", () => {
+    // ดึงด่านต้นฉบับจาก levelRegistry มาเล่นใหม่
+    // ข้อมูลต้นฉบับไม่เคยถูกแก้ไข เพราะ renderPlaying() deep-copy ทุกครั้งก่อนเล่น
+    // ดังนั้นดึงมาใหม่ = ได้ item ทุกชิ้นกลับไปเป็น "in_box" อัตโนมัติ (full reset)
+    const originalLevel = levelRegistry.find((lvl) => lvl.id === lastLevelId);
+    if (!originalLevel) return;
+
+    state = { appState: "playing", currentLevel: originalLevel, timeRemaining: originalLevel.timeLimit };
+    render();
+  });
+
+  wrapper.appendChild(heading);
+  wrapper.appendChild(retryButton);
+  app.appendChild(wrapper);
 }
 
 // เริ่มต้นแอป
