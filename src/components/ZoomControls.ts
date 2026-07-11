@@ -1,15 +1,22 @@
-// ZoomControls = ปุ่ม + / − ใน hud-layer สำหรับซูมฉากเข้า-ออก
-// ไม่รู้จักค่า zoom ปัจจุบันเอง แค่แจ้ง main.ts ผ่าน callback ให้ไปจัดการเอง
-// (main.ts เก็บ zoom state และเรียก sceneView.setZoom() จริง)
+// ZoomControls = ปุ่ม + / − / รีเซ็ต ใน hud-layer สำหรับควบคุมมุมมองฉาก
+// ไม่รู้จักค่า zoom/pan ปัจจุบันเอง แค่แจ้ง SceneView ผ่าน callback ให้ไปจัดการเอง
+// (SceneView เก็บ zoom/pan state และเป็นคนแก้ค่าจริงทั้งหมด — ดู SceneView.ts)
 export class ZoomControls {
   private container: HTMLElement;
   private onZoomIn: () => void;
   private onZoomOut: () => void;
+  private onReset: () => void;
 
-  constructor(container: HTMLElement, onZoomIn: () => void, onZoomOut: () => void) {
+  constructor(
+    container: HTMLElement,
+    onZoomIn: () => void,
+    onZoomOut: () => void,
+    onReset: () => void
+  ) {
     this.container = container;
     this.onZoomIn = onZoomIn;
     this.onZoomOut = onZoomOut;
+    this.onReset = onReset;
   }
 
   render(): void {
@@ -25,7 +32,10 @@ export class ZoomControls {
 
     const zoomInBtn = this.createButton("+", () => this.onZoomIn());
     const zoomOutBtn = this.createButton("−", () => this.onZoomOut());
+    // ⟳ = สัญลักษณ์ลูกศรวนรอบ สื่อความหมาย "รีเซ็ต/กลับสู่ค่าเดิม" ทั่วไป
+    const resetBtn = this.createButton("⟳", () => this.onReset());
 
+    wrapper.appendChild(resetBtn);
     wrapper.appendChild(zoomOutBtn);
     wrapper.appendChild(zoomInBtn);
     this.container.appendChild(wrapper);

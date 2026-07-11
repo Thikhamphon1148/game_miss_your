@@ -254,4 +254,13 @@ export class SceneView {
   zoomOut(step = 0.1): void {
     this.setZoom(this.zoom - step);
   }
+
+  // resetView = คืนมุมมอง (ซูม+pan) กลับเป็นค่าเริ่มต้น — ไม่แตะสถานะเกม (item ที่วางแล้ว/เวลาที่เหลือ)
+  // ใช้ตอนผู้เล่นซูม/เลื่อนจนหลงทาง อยากกลับมาดูฉากแบบเต็มจอตรงกลางเหมือนตอนเริ่มเล่น
+  resetView(): void {
+    this.setZoom(1);
+    this.panX = 0;
+    this.panY = 0;
+    this.applyPan();
+  }
 }

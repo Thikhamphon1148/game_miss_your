@@ -114,7 +114,8 @@ function renderPlaying() {
   const zoomControls = new ZoomControls(
     hudLayer,
     () => sceneView.zoomIn(),
-    () => sceneView.zoomOut()
+    () => sceneView.zoomOut(),
+    () => sceneView.resetView()
   );
   zoomControls.render();
 
