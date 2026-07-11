@@ -21,7 +21,9 @@ export class SceneView {
   private panX = 0;
   private panY = 0;
 
-  // activePointers = pointer ที่กำลังแตะฉากอยู่ตอนนี้ (สำหรับ pinch-to-zoom สองนิ้ว)
+  // activePointers = pointer ที่กำลังแตะฉากอยู่ตอนนี้
+  // ใช้ตัดสินทั้ง pan (เหลือ pointer เดียว) และ pinch-to-zoom (มี 2 pointer พร้อมกัน) — ดู
+  // onScenePointerMove ด้านล่าง จำนวน pointer ที่ค้างอยู่ตอนนี้เป็นตัวกำหนดว่าจะ pan หรือ pinch
   // key = pointerId ที่ browser กำหนดให้แต่ละนิ้ว/เมาส์ไม่ซ้ำกัน
   private activePointers = new Map<number, { x: number; y: number }>();
   // pinchDistance = ระยะห่างระหว่างสองนิ้วครั้งล่าสุด ใช้เทียบว่าบีบเข้า/ถ่างออกกี่ % ในแต่ละ move
@@ -102,8 +104,20 @@ export class SceneView {
   }
 
   private onScenePointerMove(e: PointerEvent): void {
-    if (!this.activePointers.has(e.pointerId)) return;
+    // previous = ตำแหน่ง pointer นี้ครั้งก่อนหน้า (ก่อนจะทับด้วยตำแหน่งใหม่ด้านล่าง)
+    // ต้องอ่านไว้ก่อน เพราะ pan ต้องรู้ "ระยะที่ลากไป" ไม่ใช่แค่ตำแหน่งปัจจุบัน
+    const previous = this.activePointers.get(e.pointerId);
+    if (!previous) return;
     this.activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // มี pointer เดียวกำลังลาก = pan (เลื่อนฉากตรงๆ ตามระยะทางที่ลาก ไม่ต้องคำนวณจุดอ้างอิงซับซ้อน
+    // แบบซูม เพราะ pan ไม่มีจุด "คงที่" ให้ยึด แค่เลื่อนตามนิ้ว/เมาส์ไปเรื่อยๆ)
+    if (this.activePointers.size === 1) {
+      this.panX += e.clientX - previous.x;
+      this.panY += e.clientY - previous.y;
+      this.applyPan();
+      return;
+    }
 
     // ซูมด้วย pinch เกิดขึ้นเฉพาะตอนมี 2 นิ้วแตะพร้อมกันเท่านั้น
     if (this.activePointers.size === 2) {
