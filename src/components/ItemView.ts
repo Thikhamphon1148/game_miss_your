@@ -36,7 +36,9 @@ export class ItemView {
 
   render(startLeft: number, startTop: number): void {
     const el = document.createElement("div");
-    el.className = `item item--${this.item.size}`;
+    // item--floating-idle = คลาสที่ทำให้ลอยขึ้นลงเบาๆ อัตโนมัติ (ดู @keyframes ใน main.css)
+    // item ที่เพิ่งถูกปล่อยจากกล่องยังไม่ถูกจับลาก จึงเริ่มด้วยคลาสนี้ตั้งแต่แรกเลย
+    el.className = `item item--${this.item.size} item--floating-idle`;
     el.dataset.itemId = this.item.id;
     el.style.left = `${startLeft}px`;
     el.style.top = `${startTop}px`;
@@ -59,6 +61,10 @@ export class ItemView {
     this.el.setPointerCapture(e.pointerId);
     this.el.style.zIndex = "100";
     this.el.style.cursor = "grabbing";
+
+    // หยุดลอยอัตโนมัติทันทีที่ผู้เล่นเริ่มจับ — ไม่งั้น animation (transform) กับตำแหน่งลาก
+    // (left/top ที่ onPointerMove ควบคุม) จะซ้อนกันดูกระตุก
+    this.el.classList.remove("item--floating-idle");
   }
 
   private onPointerMove(e: PointerEvent): void {
@@ -109,6 +115,8 @@ export class ItemView {
     this.el.style.zIndex = "2";
     this.el.style.cursor = "default";
     this.el.style.pointerEvents = "none";
+    // item วางถูกที่แล้ว ไม่ต้องลอยอีกต่อไป (เผื่อกรณี class ยังไม่ถูกลบตอน pointerdown)
+    this.el.classList.remove("item--floating-idle");
   }
 
   // bounceBack = ส่ง item กลับตำแหน่งก่อนลาก (เมื่อวางผิด)
@@ -116,6 +124,8 @@ export class ItemView {
     if (!this.el) return;
     this.el.style.left = `${this.elStartLeft}px`;
     this.el.style.top = `${this.elStartTop}px`;
+    // วางผิดที่ ยังเป็น item ที่ลอยอยู่ ("floating") — ให้กลับมาลอยอัตโนมัติต่อ
+    this.el.classList.add("item--floating-idle");
   }
 
   // getEl = คืน element ของ item ให้ main.ts ส่งต่อให้ FeedbackEffects เล่น animation ได้
