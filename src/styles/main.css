@@ -52,9 +52,18 @@ body {
   pointer-events: none; /* layer ไม่ดัก event — ปุ่มลูกดักเอง */
 }
 
+/* .scene-pan: ตัวห่อฉากอีกชั้น รับผิดชอบแค่ "เลื่อนตำแหน่ง" (translate ล้วนๆ) ตอนซูมที่จุด
+   เคอร์เซอร์/นิ้ว (ดู SceneView.zoomAtClientPoint) เต็มพื้นที่ .scene-layer พอดี แล้วค่อยขยับ
+   ด้วย transform เวลา pan เปลี่ยน — แยกจาก .scene เพื่อไม่ให้กระทบสูตรคำนวณพิกัดที่สมมติว่า
+   .scene หมุน/สเกลรอบจุดกึ่งกลางตัวเองเท่านั้น */
+.scene-pan {
+  position: absolute;
+  inset: 0;
+}
+
 /* .scene: ฉากเกม isometric ลอยอยู่กลาง viewport
-   อยู่ใน .scene-layer ซึ่งเป็น fixed → ไม่โดน #app ตัดขอบอีกแล้ว
-   Phase 4-5: แทน DOMMatrix block ใน ItemView ด้วย Wasm call */
+   อยู่ใน .scene-pan (อยู่ใน .scene-layer ที่เป็น fixed) → ไม่โดน #app ตัดขอบอีกแล้ว
+   Phase 4-5: แทน DOMMatrix block ใน coordinateTransform.ts ด้วย Wasm call */
 .scene {
   position: absolute;
   top: 50%;
@@ -68,6 +77,12 @@ body {
   height: 600px;
   background-color: #2d5a27;
   border: 2px solid #4a7a44;
+  /* เปิด pointer-events เฉพาะตัวเอง (ปกติสืบทอด none จาก .scene-layer) เพื่อรับ wheel/pointer
+     event สำหรับซูมด้วยสกอลล์เมาส์และ pinch สองนิ้ว — ดู SceneView.attachZoomGestures */
+  pointer-events: auto;
+  /* touch-action: none กัน browser แย่ง gesture pinch-zoom ทั้งหน้าเว็บระหว่างที่เราจัดการ
+     pinch เองผ่าน pointer events (ไม่งั้นจะซูมทั้งหน้าเว็บพร้อมกับซูมฉากซ้อนกัน) */
+  touch-action: none;
 }
 
 /* .item: กล่อง placeholder แทน sprite
@@ -83,6 +98,9 @@ body {
   color: white;
   user-select: none;
   pointer-events: auto;
+  /* touch-action: none กัน browser แย่ง gesture (scroll/pinch หน้าเว็บ) ระหว่างลาก item ด้วยนิ้ว
+     ถ้าไม่ตั้งไว้ นิ้วแตะค้างแล้วลากบนมือถือ/แท็บเล็ต จะโดนตีความเป็น scroll หน้าจอแทนการลาก item */
+  touch-action: none;
 }
 
 .item:active { cursor: grabbing; }

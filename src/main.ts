@@ -108,14 +108,13 @@ function renderPlaying() {
   const sceneEl = sceneView.getSceneEl();
   if (!sceneEl) return;
 
-  // zoom = ระดับซูมปัจจุบันของฉาก เก็บไว้ที่นี่เพื่อบวก/ลบทีละ 0.1 ต่อการกดปุ่ม
-  let zoom = 1;
-  const ZOOM_STEP = 0.1;
-
+  // ระดับซูมตอนนี้เก็บอยู่ใน sceneView เอง (source of truth เดียว) — ปุ่มแค่เรียก zoomIn/zoomOut
+  // เดิม main.ts เก็บตัวแปร zoom แยกเอง แต่พอเพิ่มซูมด้วยสกอลล์เมาส์/pinch (แก้ค่าใน sceneView ตรงๆ)
+  // ตัวแปรแยกนี้จะไม่ sync กับค่าจริง ทำให้กดปุ่มแล้วซูมกระโดดผิดที่ได้
   const zoomControls = new ZoomControls(
     hudLayer,
-    () => { zoom += ZOOM_STEP; sceneView.setZoom(zoom); },
-    () => { zoom -= ZOOM_STEP; sceneView.setZoom(zoom); }
+    () => sceneView.zoomIn(),
+    () => sceneView.zoomOut()
   );
   zoomControls.render();
 

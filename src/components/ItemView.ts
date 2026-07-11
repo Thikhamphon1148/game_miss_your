@@ -1,4 +1,5 @@
 import { SceneItem } from "../types/gameTypes";
+import { clientToSceneFlat } from "./coordinateTransform";
 
 // ItemView = component ที่รับผิดชอบ item 1 ชิ้น — วาดและจัดการการลาก
 // รับ 4 อย่าง:
@@ -84,59 +85,9 @@ export class ItemView {
     const dropClientY = parseFloat(this.el.style.top) + itemH / 2
       + this.container.getBoundingClientRect().top;
 
-    const scenePos = this.clientToSceneFlat(dropClientX, dropClientY);
+    // แปลงพิกัดหน้าจอ → flat scene coordinate ด้วยฟังก์ชันกลาง (ใช้ร่วมกับ SceneView ตอนซูม)
+    const scenePos = clientToSceneFlat(this.sceneEl, dropClientX, dropClientY);
     this.onDrop(this.item, scenePos);
-  }
-
-  // clientToSceneFlat = แปลงพิกัด viewport → flat scene coordinate
-  // ขั้นตอน:
-  //   1. หาจุดกลางฉากบนหน้าจอ (center of bounding rect — valid เพราะ rotate around center)
-  //   2. คำนวณ offset ของ drop point จากจุดกลางฉาก
-  //   3. แก้สมการเชิงเส้น 2 ตัวแปร (2x2 affine) จาก transform matrix ของฉาก
-  //   4. บวก half-size ฉากกลับเพื่อให้ origin อยู่ที่มุมซ้ายบน
-  //
-  // หมายเหตุ: เดิมใช้วิธี invert matrix 4x4 ทั้งก้อนโดยสมมติว่า z=0 ซึ่งผิด
-  // เพราะฉากหมุนแบบ compound (rotateX ตามด้วย rotateZ) ทำให้จุดที่แปลงแล้วมี z ไม่เท่ากับ 0 จริง
-  // (browser drop ค่า z ทิ้งตอนวาดบนจอเพราะไม่ได้ตั้ง perspective) การ invert แบบสมมติ z=0
-  // จึงคำนวณย้อนกลับผิด วิธีใหม่นี้ใช้แค่ 4 ค่า (m11,m12,m21,m22) ที่เป็นส่วนหมุน/สเกลอย่างเดียว
-  // ไม่ต้องยุ่งกับ z เลย จึงถูกต้องเสมอไม่ว่าจะหมุนแบบไหน
-  //
-  // ทำไมไม่ต้องใช้ m41/m42 (translation) เลย: การหมุน/สเกลรอบจุดกึ่งกลางกล่อง (transform-origin)
-  // ทำให้ bounding box จาก getBoundingClientRect() ยังคง "centered" อยู่ที่จุดกึ่งกลางเดิมเสมอ
-  // (คุณสมบัติ point-symmetry ของการหมุน/สเกลรอบจุดตัวเอง) ส่วน translate(-50%,-50%) ใน CSS
-  // ก็แค่ขยับทั้ง rect center และผลลัพธ์การแปลงจุดไปพร้อมกันเท่าๆ กัน พิสูจน์ได้ว่าพจน์ translation
-  // (m41,m42) หักล้างกันหมดพอดี เหลือแค่: screenPos = rectCenter + R * localPointRelativeToCenter
-  // (R = ส่วนหมุน/สเกลอย่างเดียวจาก matrix ไม่รวม translation)
-  //
-  // Phase 4-5: แทนฟังก์ชันนี้ทั้งหมดด้วย wasmModule.screenToFlat()
-  private clientToSceneFlat(clientX: number, clientY: number): { x: number; y: number } {
-    const sceneRect = this.sceneEl.getBoundingClientRect();
-
-    // จุดกลางฉากในระบบ viewport
-    // rotation ใน CSS เกิดรอบ transform-origin (กลาง element) → center ไม่ขยับ
-    const centerX = sceneRect.left + sceneRect.width / 2;
-    const centerY = sceneRect.top + sceneRect.height / 2;
-
-    // offset ของ drop point จากจุดกลางฉาก (ในระบบ viewport)
-    // = R * localPointRelativeToCenter พอดี (ไม่มี translation ปน เพราะหักล้างกันไปแล้วตามที่พิสูจน์ข้างบน)
-    const dx = clientX - centerX;
-    const dy = clientY - centerY;
-
-    // ดึง CSS transform matrix ของฉากจาก browser (เอาแค่ m11,m12,m21,m22 มาใช้)
-    const m = new DOMMatrix(getComputedStyle(this.sceneEl).transform);
-
-    // แก้ระบบสมการเชิงเส้น 2 ตัวแปร ด้วย Cramer's rule: dx = m11*localX + m21*localY ; dy = m12*localX + m22*localY
-    const det = m.m11 * m.m22 - m.m21 * m.m12;
-    const localX = (dx * m.m22 - m.m21 * dy) / det;
-    const localY = (m.m11 * dy - dx * m.m12) / det;
-
-    // เปลี่ยน origin จาก "กลางฉาก" → "มุมซ้ายบน" เพื่อให้ตรงกับ correctPosition
-    // ใช้ offsetWidth/Height (ขนาดเต็มรวม border) ไม่ใช่ clientWidth/Height (ไม่รวม border)
-    // เพราะ clientWidth เพี้ยนไปไม่กี่ px จาก border ทำให้ origin ผิดตำแหน่ง
-    return {
-      x: localX + this.sceneEl.offsetWidth / 2,
-      y: localY + this.sceneEl.offsetHeight / 2,
-    };
   }
 
   // snapToCorrect = ย้าย item เข้าไปใน .scene พร้อมวางที่ correctPosition (flat coordinate)
