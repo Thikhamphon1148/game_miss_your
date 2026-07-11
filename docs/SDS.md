@@ -96,19 +96,32 @@ Not tested via TDD: `components/*` (rendering/drag UI) — verified by manual pl
 
 Scene is visually tilted (isometric) via CSS, but underlying coordinates used for game logic remain flat (plain 2D, no trig). Visual tilt and logic coordinates are fully decoupled.
 
-### Phase 1-3: DOMMatrix inverse (TypeScript)
+### Phase 1-3: direct 2×2 affine solve (TypeScript)
 
-Screen-to-flat coordinate conversion is handled in `ItemView` (components/) using the browser's built-in `DOMMatrix.inverse()` before passing the position to core logic.
+Screen-to-flat (and flat-to-screen) coordinate conversion lives in `src/components/coordinateTransform.ts` — a shared module, not private to `ItemView`, because `SceneView` also needs the same math for zoom-to-cursor/pinch panning (see section 10).
+
+Earlier implementation inverted the full 4×4 CSS transform matrix via `DOMMatrix.inverse()`, assuming the transformed point's `z = 0`. That assumption is wrong whenever the scene combines two rotations (`rotateX` then `rotateZ`, as this project's `.scene` does) — such compound rotation gives transformed points a nonzero `z` that the browser silently drops (no `perspective` set), so the zero-`z` inverse reconstructs the wrong point. Verified with real data: for a target at flat `(100,100)`, the old method computed `(286,286)` — off by ~186px, well outside any placement threshold.
+
+The corrected approach solves only the 2×2 linear system formed by the rotation/scale part of the matrix (`m11,m12,m21,m22`), never touching `z`:
 
 ```typescript
-// In ItemView.onPointerUp() — convert clientX/Y to flat scene coordinate
-const matrix = new DOMMatrix(getComputedStyle(sceneEl).transform);
-const flat = matrix.inverse().transformPoint(new DOMPoint(screenX, screenY));
-// → pass flat as currentPosition to isPlacedCorrectly()
+// coordinateTransform.ts — clientToSceneFlat()
+// Rotation/scale around an element's own center leaves the bounding-box center fixed
+// (point symmetry), so getBoundingClientRect()'s center already accounts for the
+// matrix's translation — m41/m42 must NOT be subtracted again.
+const dx = clientX - centerX; // centerX/Y = sceneEl.getBoundingClientRect() center
+const dy = clientY - centerY;
+const m = new DOMMatrix(getComputedStyle(sceneEl).transform);
+const det = m.m11 * m.m22 - m.m21 * m.m12;
+const localX = (dx * m.m22 - m.m21 * dy) / det;
+const localY = (m.m11 * dy - dx * m.m12) / det;
+// flat = local + half of sceneEl.offsetWidth/offsetHeight (origin: center → top-left)
 ```
 
+The inverse direction (`sceneFlatToClient`) is the same relationship solved for `dx,dy` directly instead of `localX,localY` — needed to compute zoom-to-point pan compensation (section 10).
+
 `transformCoordinate()` in core remains a no-op — receives flat, returns flat —
-because the coordinate is already converted by ItemView before reaching core.
+because the coordinate is already converted before reaching core.
 
 ```typescript
 function transformCoordinate(pos: {x: number, y: number}): {x: number, y: number} {
@@ -118,15 +131,9 @@ function transformCoordinate(pos: {x: number, y: number}): {x: number, y: number
 
 ### Phase 4-5: Rust + WebAssembly
 
-Replace the DOMMatrix block in `ItemView` with a Wasm call.
-No other files need to change.
+Replace `coordinateTransform.ts` with Wasm calls (`wasmModule.screenToFlat()` / `wasmModule.flatToScreen()`). `ItemView` and `SceneView` only change their import — no math logic moves into them.
 
-```typescript
-// Phase 4-5 replacement in ItemView.onPointerUp():
-const flat = wasmModule.screenToFlat(screenX, screenY, sceneEl);
-```
-
-This is the designated upgrade point — only `ItemView.ts` changes when upgrading to true isometric math.
+This is the designated upgrade point — only `coordinateTransform.ts`'s internals change when upgrading to true isometric math.
 
 ## 7. File Structure
 
@@ -183,3 +190,31 @@ Lightweight MVC + Component-based:
 - `core/` = Model + Controller logic, no UI knowledge, fully testable in isolation
 - `components/` = View, owns its own rendering + event handling per screen element
 - Rationale: enables TDD on core logic without overengineering (full Clean Architecture deemed unnecessary for this project's scale)
+
+## 10. Scene Navigation & Floating Items (planned, not yet implemented)
+
+Three additions agreed on 2026-07-12, layered on top of the existing zoom-to-cursor/pinch-to-zoom system (section 6, `SceneView.ts`).
+
+### 10.1 Pan via mouse/touch drag on empty scene area
+
+Click-and-drag (or single-finger drag) directly on the scene background — not on an item — pans the view. No modifier key required.
+
+- Reuses `.scene-pan` (the pure-translate wrapper already built for zoom-to-cursor pan compensation) — dragging just adds directly to `panX`/`panY` instead of computing them from a zoom-anchor formula.
+- Detection reuses `SceneView`'s existing `activePointers` map (already tracks pointers on `.scene` for pinch): **1 active pointer moving = pan**, **2 active pointers = pinch** (current behavior, unchanged). No new event wiring needed, just a branch on `activePointers.size`.
+- Items live in `.items-layer`, a separate DOM subtree above `.scene-layer` — dragging an item never reaches `.scene`'s pointer handlers, so pan and item-drag cannot conflict.
+
+### 10.2 Reset view button
+
+Resets `zoom` to `1` and `panX/panY` to `0` — view only. Does **not** touch game state (placed items, time remaining, item positions are untouched).
+
+- New `SceneView.resetView()` method: `this.setZoom(1); this.panX = 0; this.panY = 0; this.applyPan();`
+- New button placed in `hud-layer` next to `ZoomControls` (same pattern: a small component, or folded into `ZoomControls` as a third button — decide at implementation time).
+
+### 10.3 Idle "zero-gravity" floating animation for released items
+
+Items that are `status: "floating"` (released from the box) and **not currently being dragged** get a continuous gentle bobbing animation — visually implying weightlessness (like objects drifting in a space station), distinct from the deliberate drag-to-move interaction.
+
+- Implemented as a CSS `@keyframes` animation on `transform: translateY(...)` (small amplitude, slow loop) applied via a CSS class, e.g. `.item--floating-idle`.
+- **Must use `transform`, never `left`/`top`** — `left`/`top` are the item's real logical position, read directly by `ItemView.onPointerUp()` to compute the drop point (section 6). `transform` is purely visual and doesn't affect that math, so the bob animation cannot desync the placement check.
+- Lifecycle: class added when an item is released from the box (`createFloatingItem` in `main.ts`) and after a failed placement (`bounceBack`); class removed the instant `onPointerDown` fires (stop bobbing while held) and permanently removed on successful placement (`snapToCorrect`) since a placed item no longer floats.
+- Components-only change (no `core/` logic touched, no TDD required per section 5/conventions) — verify by manual play / Playwright visual check, same as other `components/` work this session.
