@@ -154,8 +154,22 @@ function renderPlaying() {
   // createFloatingItem = สร้าง ItemView ให้ item 1 ชิ้น แล้วปล่อยให้ลอย
   // แยกเป็นฟังก์ชันเพื่อให้ BoxButton เรียกซ้ำได้ทุกครั้งที่กด (แทนที่จะ render ตายตัวครั้งเดียว)
   function createFloatingItem(item: (typeof level.items)[number]) {
-    const startLeft = sceneRect.left + releasedCount * 90;
-    const startTop = sceneRect.bottom + 16;
+    // ถ้าวางเรียงแถวเดียวไปเรื่อยๆ (เดิม) item ชิ้นหลังๆ จะหลุดขอบจอ (viewport กว้างจำกัด)
+    // จึงคำนวณว่าวางได้กี่ชิ้นต่อแถว (maxCols) แล้ว "ขึ้นแถวใหม่" เมื่อเต็มแถว
+    const spacing = 90;
+    const maxCols = Math.max(1, Math.floor((window.innerWidth - sceneRect.left) / spacing));
+    const col = releasedCount % maxCols;
+    const row = Math.floor(releasedCount / maxCols);
+    const startLeft = sceneRect.left + col * spacing;
+
+    // แถวแรก (row 0) วางใต้ฉากได้ปกติ แต่แถวถัดไปถ้าวางใต้ฉากต่อจะไปชนปุ่ม "กล่อง"
+    // (BoxButton อยู่ position:absolute; bottom:24px กินพื้นที่แถบล่างสุดของจอไว้)
+    // จึงย้ายแถวที่ 2 เป็นต้นไปไปวางเหนือฉากแทน (พื้นที่ว่างกว่า มีแค่ TimerDisplay ที่ pointer-events:none
+    // กับ ZoomControls ที่ชิดขวาสุด ไม่ชนคอลัมน์ฝั่งซ้ายที่ใช้อยู่)
+    const startTop =
+      row === 0
+        ? sceneRect.bottom + 16
+        : sceneRect.top - 16 - row * 90;
     releasedCount++;
 
     // ส่ง itemsLayer แทน app — item ลอยใน items-layer เหนือฉากเสมอ
