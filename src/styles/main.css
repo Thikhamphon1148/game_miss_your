@@ -109,20 +109,6 @@ body {
 .item--medium { width: 52px;  height: 52px;  background-color: #5b8dd9; }
 .item--large  { width: 72px;  height: 72px;  background-color: #7bc67e; }
 
-/* item--floating-idle: ลอยขึ้นลงเบาๆ อัตโนมัติ (ไร้แรงโน้มถ่วง) ตอนที่ item ยังไม่ถูกจับลาก
-   ใช้ transform ล้วนๆ (ไม่แตะ left/top) เพราะ left/top คือพิกัดจริงที่ ItemView ใช้คำนวณ
-   ตำแหน่งตอนปล่อย (ดู onPointerUp) — ถ้า animation ไปแก้ left/top ด้วย จะทำให้คำนวณตำแหน่ง drop ผิด
-   ระยะ ±4px น้อยมาก ไม่กระทบการมองเห็นตำแหน่งเวลาลากจริง */
-@keyframes float-idle {
-  0%   { transform: translateY(0); }
-  50%  { transform: translateY(-4px); }
-  100% { transform: translateY(0); }
-}
-
-.item--floating-idle {
-  animation: float-idle 2.4s ease-in-out infinite;
-}
-
 /* .hud: แถบ timer + ปุ่ม ติดขอบล่างหน้าจอ
    pointer-events: auto เพราะมีปุ่มที่ต้องกดได้ */
 .hud {

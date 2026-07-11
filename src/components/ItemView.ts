@@ -1,5 +1,5 @@
 import { SceneItem } from "../types/gameTypes";
-import { clientToSceneFlat } from "./coordinateTransform";
+import { clientToSceneFlat, sceneFlatToClient } from "./coordinateTransform";
 
 // ItemView = component ที่รับผิดชอบ item 1 ชิ้น — วาดและจัดการการลาก
 // รับ 4 อย่าง:
@@ -36,9 +36,7 @@ export class ItemView {
 
   render(startLeft: number, startTop: number): void {
     const el = document.createElement("div");
-    // item--floating-idle = คลาสที่ทำให้ลอยขึ้นลงเบาๆ อัตโนมัติ (ดู @keyframes ใน main.css)
-    // item ที่เพิ่งถูกปล่อยจากกล่องยังไม่ถูกจับลาก จึงเริ่มด้วยคลาสนี้ตั้งแต่แรกเลย
-    el.className = `item item--${this.item.size} item--floating-idle`;
+    el.className = `item item--${this.item.size}`;
     el.dataset.itemId = this.item.id;
     el.style.left = `${startLeft}px`;
     el.style.top = `${startTop}px`;
@@ -61,10 +59,9 @@ export class ItemView {
     this.el.setPointerCapture(e.pointerId);
     this.el.style.zIndex = "100";
     this.el.style.cursor = "grabbing";
-
-    // หยุดลอยอัตโนมัติทันทีที่ผู้เล่นเริ่มจับ — ไม่งั้น animation (transform) กับตำแหน่งลาก
-    // (left/top ที่ onPointerMove ควบคุม) จะซ้อนกันดูกระตุก
-    this.el.classList.remove("item--floating-idle");
+    // เผื่อ nudgeWrong() ตั้ง transition ค้างไว้จากรอบก่อน — ลบทิ้งก่อนลากรอบใหม่
+    // กัน left/top ตอนลากมี delay จาก transition (ต้องขยับตามเมาส์ทันที ไม่มี lag)
+    this.el.style.transition = "";
   }
 
   private onPointerMove(e: PointerEvent): void {
@@ -115,17 +112,55 @@ export class ItemView {
     this.el.style.zIndex = "2";
     this.el.style.cursor = "default";
     this.el.style.pointerEvents = "none";
-    // item วางถูกที่แล้ว ไม่ต้องลอยอีกต่อไป (เผื่อกรณี class ยังไม่ถูกลบตอน pointerdown)
-    this.el.classList.remove("item--floating-idle");
   }
 
-  // bounceBack = ส่ง item กลับตำแหน่งก่อนลาก (เมื่อวางผิด)
-  bounceBack(): void {
+  // nudgeWrong = วางผิดตำแหน่ง — item "ลอยอิสระ" ต่อไปตรงนั้นเลย ไม่ดีดกลับไปจุดเริ่มต้น
+  // แค่ดันออกจากจุด target เล็กน้อย (~18px) ให้รู้ว่าวางผิด แล้วค้างอยู่ที่ตำแหน่งใหม่นั้น
+  // ผู้เล่นลากต่อจากตรงนี้ได้เลยในครั้งถัดไป — สมกับคอนเซปต์ไร้แรงโน้มถ่วง ไม่มีจุด "บ้าน" ให้กลับ
+  nudgeWrong(): void {
     if (!this.el) return;
-    this.el.style.left = `${this.elStartLeft}px`;
-    this.el.style.top = `${this.elStartTop}px`;
-    // วางผิดที่ ยังเป็น item ที่ลอยอยู่ ("floating") — ให้กลับมาลอยอัตโนมัติต่อ
-    this.el.classList.add("item--floating-idle");
+
+    const itemW = this.el.offsetWidth;
+    const itemH = this.el.offsetHeight;
+    // จุดกลาง item ตอนนี้ ในระบบ client — .items-layer เป็น position:fixed; inset:0
+    // จุด (0,0) ของมันจึงตรงกับมุมซ้ายบนของ viewport พอดี ทำให้ el.style.left/top
+    // ใช้แทนพิกัด client ได้ตรงๆ โดยไม่ต้องบวก offset ของ container เพิ่ม
+    const centerX = parseFloat(this.el.style.left) + itemW / 2;
+    const centerY = parseFloat(this.el.style.top) + itemH / 2;
+
+    // ตำแหน่งของจุด target บนจอตอนนี้ (แปลงจาก flat correctPosition ด้วยฟังก์ชันกลางตัวเดียว
+    // กับที่ SceneView ใช้ตอนซูม — รองรับทุกระดับซูม/pan ปัจจุบันโดยอัตโนมัติ)
+    const targetClient = sceneFlatToClient(
+      this.sceneEl,
+      this.item.correctPosition.x,
+      this.item.correctPosition.y
+    );
+
+    // ทิศทางที่จะดันออก = จาก target ไปหา item (เวกเตอร์ชี้ "ออกจาก" target)
+    let dirX = centerX - targetClient.x;
+    let dirY = centerY - targetClient.y;
+    const length = Math.hypot(dirX, dirY);
+    if (length === 0) {
+      // กรณีพิเศษ: วางทับ target พอดีแต่ยังนับว่าผิด (เกิดยากมาก) — ดันลงล่างเป็นทิศ default
+      dirX = 0;
+      dirY = 1;
+    } else {
+      dirX /= length;
+      dirY /= length;
+    }
+
+    const NUDGE_DISTANCE = 18;
+    const newCenterX = centerX + dirX * NUDGE_DISTANCE;
+    const newCenterY = centerY + dirY * NUDGE_DISTANCE;
+
+    // ใส่ transition สั้นๆ ให้ดูเหมือน "ดีดออก" แทนการกระโดดตำแหน่งทันที
+    // ลบทิ้งเองหลัง animation จบ (setTimeout ให้เวลาตรงกับ transition ด้านบน) กันไปค้าง
+    // รบกวนตอนเริ่มลากรอบถัดไป (มี safety net อีกชั้นใน onPointerDown ด้วย)
+    this.el.style.transition = "left 0.15s ease-out, top 0.15s ease-out";
+    this.el.style.left = `${newCenterX - itemW / 2}px`;
+    this.el.style.top = `${newCenterY - itemH / 2}px`;
+    const el = this.el;
+    setTimeout(() => { el.style.transition = ""; }, 150);
   }
 
   // getEl = คืน element ของ item ให้ main.ts ส่งต่อให้ FeedbackEffects เล่น animation ได้

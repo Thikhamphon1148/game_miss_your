@@ -193,7 +193,7 @@ function renderPlaying() {
           render();
         }
       } else {
-        itemViews.get(droppedItem.id)?.bounceBack();
+        itemViews.get(droppedItem.id)?.nudgeWrong();
       }
     });
 
