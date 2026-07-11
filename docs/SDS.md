@@ -210,11 +210,14 @@ Resets `zoom` to `1` and `panX/panY` to `0` — view only. Does **not** touch ga
 - New `SceneView.resetView()` method: `this.setZoom(1); this.panX = 0; this.panY = 0; this.applyPan();`
 - New button placed in `hud-layer` next to `ZoomControls` (same pattern: a small component, or folded into `ZoomControls` as a third button — decide at implementation time).
 
-### 10.3 Idle "zero-gravity" floating animation for released items
+### 10.3 Wrong placement: nudge away from target, not snap-back-to-start (superseded 2026-07-12)
 
-Items that are `status: "floating"` (released from the box) and **not currently being dragged** get a continuous gentle bobbing animation — visually implying weightlessness (like objects drifting in a space station), distinct from the deliberate drag-to-move interaction.
+First attempt (implemented, then reverted same day): a continuous idle bobbing `@keyframes` animation on `transform: translateY(...)` while an item sat unplaced. User feedback: this wasn't the "zero-gravity" feel intended, and was removed entirely — no idle animation exists now.
 
-- Implemented as a CSS `@keyframes` animation on `transform: translateY(...)` (small amplitude, slow loop) applied via a CSS class, e.g. `.item--floating-idle`.
-- **Must use `transform`, never `left`/`top`** — `left`/`top` are the item's real logical position, read directly by `ItemView.onPointerUp()` to compute the drop point (section 6). `transform` is purely visual and doesn't affect that math, so the bob animation cannot desync the placement check.
-- Lifecycle: class added when an item is released from the box (`createFloatingItem` in `main.ts`) and after a failed placement (`bounceBack`); class removed the instant `onPointerDown` fires (stop bobbing while held) and permanently removed on successful placement (`snapToCorrect`) since a placed item no longer floats.
-- Components-only change (no `core/` logic touched, no TDD required per section 5/conventions) — verify by manual play / Playwright visual check, same as other `components/` work this session.
+The actual concept, clarified after trying the original `bounceBack()` behavior (return the item to its pre-drag position on wrong placement) — that felt "locked to a grid," not free-floating, since every failed attempt reset to the same spot.
+
+**Current behavior**: `ItemView.nudgeWrong()` (replaces `bounceBack()`). On incorrect placement, the item is **not** returned anywhere — it stays right where it was dropped, just offset a small fixed distance (~18px) directly away from the target spot, as a "not this one" signal. No "home" position exists to snap back to; the next drag attempt continues from wherever the item currently sits.
+
+- Direction computed via `sceneFlatToClient(sceneEl, item.correctPosition.x, item.correctPosition.y)` (the shared coordinate module, already zoom/pan-aware) to find the target's current on-screen position, then normalizing the vector from target → item's current center.
+- A short CSS `transition` (`left`/`top`, 150ms) gives a "spring out" feel; cleared both after the timeout and defensively at the start of the next `onPointerDown` (so a fresh drag never has transition-induced lag following the mouse).
+- Components-only change (no `core/` logic touched — `isPlacedCorrectly`/`checkLevelComplete` are unaffected, since they only ever cared about the position at drop time, not what happens visually afterward).
