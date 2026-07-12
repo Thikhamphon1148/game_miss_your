@@ -1,4 +1,4 @@
-import { GameState, Level } from "./types/gameTypes";
+import { GameState, ItemSize, Level } from "./types/gameTypes";
 import { levelRegistry } from "./data/levelRegistry";
 import { LevelSelectView } from "./components/LevelSelectView";
 import { SceneView } from "./components/SceneView";
@@ -11,6 +11,14 @@ import { isPlacedCorrectly } from "./core/itemPlacement";
 import { checkLevelComplete } from "./core/levelLogic";
 import { checkWinOrLose } from "./core/gameState";
 import { tickTimer } from "./core/timer";
+
+// ขนาด item เป็นพิกเซล ตรงกับ .item--small/medium/large ใน main.css
+// ต้องคัดลอกค่าตัวเลขไว้ที่นี่ (ไม่มีทางอ่านค่า CSS จาก JS ได้ก่อน element ถูกวาดจริง)
+// ใช้แค่คำนวณจุดเริ่มลอย (fromLeft/fromTop) ให้ item อยู่กึ่งกลางปุ่มกล่องพอดี
+const ITEM_PX: Record<ItemSize, number> = { small: 32, medium: 52, large: 72 };
+function itemW(item: { size: ItemSize }): number {
+  return ITEM_PX[item.size];
+}
 
 // ดึง element #app จาก index.html มาเป็นจุดวาง UI ทั้งหมด
 // ! (non-null assertion) = บอก TypeScript ว่าเราแน่ใจว่า element นี้มีอยู่จริง
@@ -197,7 +205,17 @@ function renderPlaying() {
       }
     });
 
-    view.render(startLeft, startTop);
+    // จุดเริ่มลอย = ตำแหน่งปุ่มกล่องบนจอตอนนี้ (ถ้ายังหาปุ่มไม่เจอ ใช้จุดจอดพักตรงๆ เหมือนเดิม)
+    // items-layer เป็น position:fixed; inset:0 → left/top ใช้แทนพิกัด client ได้ตรงๆ (เหมือน nudgeWrong())
+    const boxEl = boxButton.getEl();
+    if (boxEl) {
+      const boxRect = boxEl.getBoundingClientRect();
+      const fromLeft = boxRect.left + boxRect.width / 2 - itemW(item) / 2;
+      const fromTop = boxRect.top + boxRect.height / 2 - itemW(item) / 2;
+      view.render(startLeft, startTop, fromLeft, fromTop);
+    } else {
+      view.render(startLeft, startTop);
+    }
     itemViews.set(item.id, view);
   }
 

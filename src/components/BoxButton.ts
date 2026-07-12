@@ -9,6 +9,7 @@ export class BoxButton {
   private container: HTMLElement;
   private items: SceneItem[];
   private onRelease: (item: SceneItem) => void;
+  private el: HTMLButtonElement | null = null;
 
   constructor(
     container: HTMLElement,
@@ -40,6 +41,13 @@ export class BoxButton {
 
     button.addEventListener("click", () => this.handleClick());
     this.container.appendChild(button);
+    this.el = button;
+  }
+
+  // getEl = คืน element ปุ่มกล่อง ให้ main.ts อ่านตำแหน่งจริงบนจอ
+  // (ใช้เป็นจุดเริ่มต้นของ animation ตอน item ลอยออกมาจากกล่อง)
+  getEl(): HTMLButtonElement | null {
+    return this.el;
   }
 
   // handleClick = หา item ชิ้นแรกที่ยังเป็น "in_box" แล้วปล่อยออกมา

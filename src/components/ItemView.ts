@@ -34,12 +34,17 @@ export class ItemView {
     this.onDrop = onDrop;
   }
 
-  render(startLeft: number, startTop: number): void {
+  // render = สร้าง element แล้ววางที่ (startLeft, startTop) — ตำแหน่ง "จอดพัก" ปลายทาง
+  // ถ้าส่ง fromLeft/fromTop มาด้วย (เช่น ตำแหน่งกล่อง) จะวาง element ที่จุดนั้นก่อน
+  // แล้วเล่น animation เลื่อนไปจุดจอดพักจริง ให้ดูเหมือน "ลอยพุ่งออกมาจากกล่อง"
+  render(startLeft: number, startTop: number, fromLeft?: number, fromTop?: number): void {
     const el = document.createElement("div");
     el.className = `item item--${this.item.size}`;
     el.dataset.itemId = this.item.id;
-    el.style.left = `${startLeft}px`;
-    el.style.top = `${startTop}px`;
+
+    const hasFlyIn = fromLeft !== undefined && fromTop !== undefined;
+    el.style.left = `${hasFlyIn ? fromLeft : startLeft}px`;
+    el.style.top = `${hasFlyIn ? fromTop : startTop}px`;
 
     el.addEventListener("pointerdown", this.onPointerDown.bind(this));
     el.addEventListener("pointermove", this.onPointerMove.bind(this));
@@ -47,6 +52,17 @@ export class ItemView {
 
     this.el = el;
     this.container.appendChild(el);
+
+    if (hasFlyIn) {
+      // ต้องรอ 1 เฟรมก่อนใส่ transition + เปลี่ยนตำแหน่ง ไม่งั้น browser รวบตำแหน่งเริ่ม/จบ
+      // เป็นค่าเดียวกัน (ยังไม่ทัน paint ตำแหน่งเริ่มต้นก่อน) ทำให้ไม่มี animation ให้เห็นเลย
+      requestAnimationFrame(() => {
+        el.style.transition = "left 0.3s ease-out, top 0.3s ease-out";
+        el.style.left = `${startLeft}px`;
+        el.style.top = `${startTop}px`;
+        setTimeout(() => { el.style.transition = ""; }, 300);
+      });
+    }
   }
 
   private onPointerDown(e: PointerEvent): void {
