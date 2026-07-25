@@ -10,8 +10,8 @@ import { clientToSceneFlat, sceneFlatToClient } from "./coordinateTransform";
 export class ItemView {
   // ความเร็วลอยอยู่ในช่วงนี้ (pixel/วินาที) — ช้าพอให้จับบนมือถือได้
   // แต่เร็วพอให้มองเห็นชัดว่า item กำลังเคลื่อนที่ ไม่ได้หยุดค้าง
-  private static readonly MIN_FLOAT_SPEED = 24;
-  private static readonly MAX_FLOAT_SPEED = 42;
+  private static readonly MIN_FLOAT_SPEED = 10;
+  private static readonly MAX_FLOAT_SPEED = 18;
   private static readonly FLY_IN_DURATION_MS = 300;
   private static readonly NUDGE_DURATION_MS = 150;
   private static readonly EDGE_PADDING = 8;
