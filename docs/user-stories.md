@@ -38,3 +38,10 @@
 
 ### Cross-platform
 19. As a developer, I want the project to run identically on Windows and Linux, so I can switch machines without reconfiguring.
+
+## Additional Player Stories
+
+20. As a player, I want unlocked levels to stay unlocked after reopening the game, so I do not lose my progress.
+21. As a player, I want to pause and resume a level, so the timer and floating items wait for me.
+22. As a player, I want to exit an unfinished level, so I can return to level select without reloading the page.
+23. As a player, I want level graphics to load before play and degrade gracefully when an image is unavailable, so the game remains playable.

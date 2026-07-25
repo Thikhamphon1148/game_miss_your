@@ -109,6 +109,11 @@ body {
 .item--medium { width: 52px;  height: 52px;  background-color: #5b8dd9; }
 .item--large  { width: 72px;  height: 72px;  background-color: #7bc67e; }
 
+/* ใส่เมื่อ sprite โหลดสำเร็จเท่านั้น — ถ้าโหลดไม่ได้จะไม่ใส่ class และยังเห็นกล่องสี fallback */
+.item--has-sprite {
+  background-color: transparent;
+}
+
 /* .hud: แถบ timer + ปุ่ม ติดขอบล่างหน้าจอ
    pointer-events: auto เพราะมีปุ่มที่ต้องกดได้ */
 .hud {

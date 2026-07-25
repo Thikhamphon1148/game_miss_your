@@ -7,10 +7,19 @@ import { TimerDisplay } from "./components/TimerDisplay";
 import { BoxButton } from "./components/BoxButton";
 import { FeedbackEffects } from "./components/FeedbackEffects";
 import { ZoomControls } from "./components/ZoomControls";
+import { GameControls } from "./components/GameControls";
 import { isPlacedCorrectly } from "./core/itemPlacement";
 import { checkLevelComplete } from "./core/levelLogic";
 import { checkWinOrLose } from "./core/gameState";
 import { tickTimer } from "./core/timer";
+import {
+  loadProgressFromStorage,
+  saveProgressToStorage,
+} from "./data/progressStorage";
+import {
+  collectLevelImageSources,
+  preloadImageSources,
+} from "./graphics/assetLoader";
 
 // ขนาด item เป็นพิกเซล ตรงกับ .item--small/medium/large ใน main.css
 // ต้องคัดลอกค่าตัวเลขไว้ที่นี่ (ไม่มีทางอ่านค่า CSS จาก JS ได้ก่อน element ถูกวาดจริง)
@@ -68,10 +77,66 @@ function render() {
 function renderLevelSelect() {
   stopTimer(); // หยุด timer ถ้าผู้เล่นออกจากด่านกลางคัน
   const view = new LevelSelectView(app, (level) => {
-    state = { appState: "playing", currentLevel: level, timeRemaining: level.timeLimit };
-    render();
+    void startLevel(level);
   });
   view.render();
+}
+
+// startLevel = โหลด Graphic Asset ก่อนเริ่ม timer และสร้างหน้าเล่น
+// ถ้าบางภาพเสีย Loader ยังจบตามปกติ แล้ว Component จะแสดง Placeholder fallback
+async function startLevel(level: Level): Promise<void> {
+  const sources = collectLevelImageSources(level);
+  renderLevelLoading(level, 0, sources.length);
+
+  const report = await preloadImageSources(
+    sources,
+    undefined,
+    (completed, total) => renderLevelLoading(level, completed, total)
+  );
+
+  if (report.failed.length > 0) {
+    console.warn("Some graphic assets failed to load; using fallbacks:", report.failed);
+  }
+
+  state = {
+    appState: "playing",
+    currentLevel: level,
+    timeRemaining: level.timeLimit,
+  };
+  render();
+}
+
+function renderLevelLoading(level: Level, completed: number, total: number): void {
+  app.innerHTML = "";
+
+  const wrapper = document.createElement("div");
+  wrapper.style.cssText = `
+    min-height: 100vh;
+    display: grid;
+    place-content: center;
+    gap: 16px;
+    padding: 32px;
+    text-align: center;
+  `;
+
+  const heading = document.createElement("h2");
+  heading.textContent = `กำลังเตรียม ${level.name}`;
+
+  const progress = document.createElement("progress");
+  progress.max = Math.max(1, total);
+  progress.value = total === 0 ? 1 : completed;
+  progress.style.cssText = "width:min(320px, 75vw); height:16px;";
+
+  const detail = document.createElement("p");
+  detail.textContent = total === 0
+    ? "ใช้กราฟิกสำรอง"
+    : `โหลดภาพ ${completed}/${total}`;
+  detail.style.color = "#aaa";
+
+  wrapper.appendChild(heading);
+  wrapper.appendChild(progress);
+  wrapper.appendChild(detail);
+  app.appendChild(wrapper);
 }
 
 function renderPlaying() {
@@ -131,8 +196,16 @@ function renderPlaying() {
   const timerDisplay = new TimerDisplay(hudLayer);
   timerDisplay.render(state.timeRemaining);
 
+  // สถานะ Pause เป็น runtime state ของรอบการเล่นนี้ ไม่ใช่ AppState ใหม่
+  // เพราะ Pause ไม่เปลี่ยนหน้าและต้องเก็บ Level/Item เดิมไว้ทั้งหมด
+  let isPaused = false;
+  const itemViews = new Map<string, ItemView>();
+
   stopTimer(); // หยุด timer เก่าถ้ามี (กันกรณีกลับมาเล่นใหม่)
   timerInterval = setInterval(() => {
+    // setInterval ยังถูกเรียกตามปกติ แต่ไม่ลดเวลาในช่วง Pause
+    if (isPaused) return;
+
     state.timeRemaining = tickTimer(state.timeRemaining);
     timerDisplay.update(state.timeRemaining);
 
@@ -146,8 +219,6 @@ function renderPlaying() {
       }
     }
   }, 1000);
-
-  const itemViews = new Map<string, ItemView>();
 
   // items-layer เป็น position:fixed ครอบ viewport ทั้งหมด
   // left/top ของ item จึงเป็นพิกัด viewport โดยตรง ไม่ต้องลบ offset ของ container
@@ -225,6 +296,20 @@ function renderPlaying() {
     createFloatingItem(releasedItem);
   });
   boxButton.render();
+
+  const gameControls = new GameControls(
+    hudLayer,
+    (paused) => {
+      isPaused = paused;
+      itemViews.forEach((view) => view.setPaused(paused));
+    },
+    () => {
+      stopTimer();
+      state = { appState: "level_select", currentLevel: null, timeRemaining: 0 };
+      render();
+    }
+  );
+  gameControls.render();
 }
 
 function renderLevelWon() {
@@ -234,6 +319,8 @@ function renderLevelWon() {
   const finishedIndex = levelRegistry.findIndex((lvl) => lvl.id === lastLevelId);
   const nextLevel = levelRegistry[finishedIndex + 1];
   if (nextLevel) nextLevel.unlocked = true;
+  // บันทึกหลังอัปเดต unlocked เพื่อให้รีเฟรชหรือปิด browser แล้วด่านยังเปิดอยู่
+  saveProgressToStorage(levelRegistry);
 
   const wrapper = document.createElement("div");
   wrapper.style.cssText = "text-align:center; padding:40px;";
@@ -273,14 +360,16 @@ function renderLevelLost() {
     const originalLevel = levelRegistry.find((lvl) => lvl.id === lastLevelId);
     if (!originalLevel) return;
 
-    state = { appState: "playing", currentLevel: originalLevel, timeRemaining: originalLevel.timeLimit };
-    render();
+    void startLevel(originalLevel);
   });
 
   wrapper.appendChild(heading);
   wrapper.appendChild(retryButton);
   app.appendChild(wrapper);
 }
+
+// โหลดความคืบหน้าก่อน render หน้าเลือกด่าน เพื่อให้ปุ่มแสดง locked/unlocked ถูกต้องตั้งแต่เฟรมแรก
+loadProgressFromStorage(levelRegistry);
 
 // เริ่มต้นแอป
 render();

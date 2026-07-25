@@ -1,4 +1,5 @@
 import { Level, SceneItem } from "../types/gameTypes";
+import { isImageAssetSource } from "../graphics/assetLoader";
 import { clientToSceneFlat, sceneFlatToClient } from "./coordinateTransform";
 
 // SceneView = component ที่รับผิดชอบวาดฉากเกม (พื้นที่ isometric)
@@ -50,6 +51,16 @@ export class SceneView {
     const sceneEl = document.createElement("div");
     sceneEl.className = "scene";
     this.sceneEl = sceneEl;
+
+    // backgroundScene เป็น path ภาพจริงเมื่อไม่ใช่ค่า placeholder
+    // สีเขียวจาก CSS ยังคงอยู่ด้านล่างและทำหน้าที่ fallback หากภาพโหลดไม่สำเร็จ
+    if (isImageAssetSource(this.level.backgroundScene)) {
+      sceneEl.style.backgroundImage = `url("${this.level.backgroundScene}")`;
+      sceneEl.style.backgroundSize = "cover";
+      sceneEl.style.backgroundPosition = "center";
+      sceneEl.style.backgroundRepeat = "no-repeat";
+      sceneEl.style.imageRendering = "pixelated";
+    }
 
     // วาด target spot ทุกชิ้น
     this.level.items.forEach((item) => {
@@ -203,6 +214,31 @@ export class SceneView {
     spot.dataset.itemId = item.id;
     spot.dataset.role = "target-spot";
 
+    if (isImageAssetSource(item.targetSprite)) {
+      const targetImage = document.createElement("img");
+      targetImage.src = item.targetSprite;
+      targetImage.alt = "";
+      targetImage.draggable = false;
+      targetImage.style.cssText = `
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        image-rendering: pixelated;
+        pointer-events: none;
+      `;
+
+      // เปลี่ยนจากวงกลม fallback เป็นภาพเงาเฉพาะเมื่อไฟล์โหลดสำเร็จจริง
+      targetImage.addEventListener("load", () => {
+        spot.dataset.hasTargetSprite = "true";
+        spot.style.border = "none";
+        spot.style.backgroundColor = "transparent";
+        // ป้องกัน race: หากผู้เล่นวางสำเร็จก่อน load event ถูกส่งมา ต้องไม่แสดงเป้าหมายกลับขึ้นมา
+        spot.style.opacity = item.status === "placed" ? "0" : "0.42";
+      });
+      targetImage.addEventListener("error", () => targetImage.remove());
+      spot.appendChild(targetImage);
+    }
+
     return spot;
   }
 
@@ -229,6 +265,12 @@ export class SceneView {
     if (!spot) return;
 
     if (item.status === "placed") {
+      if (spot.dataset.hasTargetSprite === "true") {
+        // ภาพ Item จริงจะอยู่ตรงนี้แล้ว จึงซ่อนภาพเงาเป้าหมายไม่ให้ซ้อนกัน
+        spot.style.opacity = "0";
+        return;
+      }
+
       // เปลี่ยน spot เป็นทึบ บอกว่าวางสำเร็จแล้ว
       spot.style.backgroundColor = this.spotColor(item) + "88";
       spot.style.border = `2px solid ${this.spotColor(item)}`;

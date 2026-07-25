@@ -1,4 +1,8 @@
 import { Level } from "../types/gameTypes";
+import bedroomScene from "../assets/scenes/level-01-bedroom.png";
+import bookSprite from "../assets/items/book.png";
+import laundryBasketSprite from "../assets/items/laundry-basket.png";
+import pillowSprite from "../assets/items/pillow.png";
 
 // ด่านแรก — placeholder ทั้งหมด ยังไม่มี real art
 // coordinate space: 800 x 600 (flat) → CSS จะ transform ให้เอียงเป็น isometric ทีหลัง
@@ -9,13 +13,37 @@ export const level01: Level = {
   name: "Level 1",
   timeLimit: 420, // 7 นาที = 420 วินาที ตาม GDD
   unlocked: true, // ด่านแรกเปิดให้เล่นได้ทันที
-  backgroundScene: "placeholder",
+  backgroundScene: bedroomScene,
 
   items: [
     // --- large (5 ชิ้น) threshold 50px — วางตรงกลาง-บนของฉาก ---
-    { id: "item-01", size: "large", status: "in_box", correctPosition: { x: 100, y: 100 }, currentPosition: { x: 0, y: 0 } },
-    { id: "item-02", size: "large", status: "in_box", correctPosition: { x: 300, y: 100 }, currentPosition: { x: 0, y: 0 } },
-    { id: "item-03", size: "large", status: "in_box", correctPosition: { x: 500, y: 100 }, currentPosition: { x: 0, y: 0 } },
+    {
+      id: "item-01",
+      size: "large",
+      status: "in_box",
+      correctPosition: { x: 670, y: 440 },
+      currentPosition: { x: 0, y: 0 },
+      sprite: laundryBasketSprite,
+      targetSprite: laundryBasketSprite,
+    },
+    {
+      id: "item-02",
+      size: "large",
+      status: "in_box",
+      correctPosition: { x: 110, y: 150 },
+      currentPosition: { x: 0, y: 0 },
+      sprite: pillowSprite,
+      targetSprite: pillowSprite,
+    },
+    {
+      id: "item-03",
+      size: "large",
+      status: "in_box",
+      correctPosition: { x: 485, y: 115 },
+      currentPosition: { x: 0, y: 0 },
+      sprite: bookSprite,
+      targetSprite: bookSprite,
+    },
     { id: "item-04", size: "large", status: "in_box", correctPosition: { x: 150, y: 350 }, currentPosition: { x: 0, y: 0 } },
     { id: "item-05", size: "large", status: "in_box", correctPosition: { x: 600, y: 300 }, currentPosition: { x: 0, y: 0 } },
 

@@ -15,6 +15,9 @@ A tidying game where the player drags floating items into their correct spots in
 - **Items per level:** minimum 20, sizes vary (not fixed count per level — depends on scene design)
 - **Item sizes:** 3 tiers — small / medium / large
 - **Level progression:** linear, sequential unlock (must clear level N to unlock N+1)
+- **Progress persistence:** unlocked levels remain available after refresh or browser restart
+- **Pause:** freezes the countdown and all floating items without resetting level progress
+- **Exit level:** returns to level select and discards the current unfinished attempt
 - **Scoring:** none — pass/fail only, no stars/points/collectibles
 
 ## Feedback
@@ -29,6 +32,8 @@ A tidying game where the player drags floating items into their correct spots in
 ## Visual Style
 - Target: warm pixel art, Stardew Valley-inspired
 - MVP approach: simple placeholders first (colored boxes/shapes), real art assets added later without changing game logic
+- Graphic assets are preloaded per level; missing images fall back to the MVP colored shapes
+- Level 1 currently includes a real bedroom background and initial book, pillow, and laundry-basket sprites
 
 ## Platform
 - Web, must run on desktop browser, iPad, and mobile (responsive, touch + mouse via pointer events)

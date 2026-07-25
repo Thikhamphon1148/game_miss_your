@@ -1,5 +1,6 @@
 import { SceneItem } from "../types/gameTypes";
 import { clientToSceneFlat, sceneFlatToClient } from "./coordinateTransform";
+import { isImageAssetSource } from "../graphics/assetLoader";
 
 // ItemView = component ที่รับผิดชอบ item 1 ชิ้น — วาดและจัดการการลาก
 // รับ 4 อย่าง:
@@ -30,6 +31,7 @@ export class ItemView {
   private floatFrameId: number | null = null;
   private lastFloatTime = 0;
   private resumeFloatTimeout: ReturnType<typeof setTimeout> | null = null;
+  private isPaused = false;
 
   // drag state = ข้อมูลที่ต้องจำตลอดช่วงที่กำลังลาก
   private isDragging = false;
@@ -57,6 +59,25 @@ export class ItemView {
     const el = document.createElement("div");
     el.className = `item item--${this.item.size}`;
     el.dataset.itemId = this.item.id;
+
+    if (isImageAssetSource(this.item.sprite)) {
+      const spriteImage = document.createElement("img");
+      spriteImage.src = this.item.sprite;
+      spriteImage.alt = "";
+      spriteImage.draggable = false;
+      spriteImage.style.cssText = `
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        image-rendering: pixelated;
+        pointer-events: none;
+      `;
+
+      // ลบสี fallback เฉพาะเมื่อภาพพร้อมแสดงจริง หากไฟล์เสียกล่องสียังอยู่
+      spriteImage.addEventListener("load", () => el.classList.add("item--has-sprite"));
+      spriteImage.addEventListener("error", () => spriteImage.remove());
+      el.appendChild(spriteImage);
+    }
 
     const hasFlyIn = fromLeft !== undefined && fromTop !== undefined;
     el.style.left = `${hasFlyIn ? fromLeft : startLeft}px`;
@@ -147,6 +168,7 @@ export class ItemView {
       !this.el ||
       !this.el.isConnected ||
       this.isDragging ||
+      this.isPaused ||
       this.item.status !== "floating" ||
       this.floatFrameId !== null
     ) {
@@ -250,6 +272,34 @@ export class ItemView {
       left: Math.min(Math.max(left, minLeft), maxLeft),
       top: Math.min(Math.max(top, minTop), maxTop),
     };
+  }
+
+  // setPaused = หยุด/เริ่มเฉพาะ animation ของ item โดยไม่เปลี่ยน status หรือ velocity
+  // เมื่อกลับมาเล่น item จึงลอยต่อด้วยทิศทางเดิม ไม่สุ่มใหม่และไม่เสียความคืบหน้า
+  setPaused(paused: boolean): void {
+    this.isPaused = paused;
+
+    if (paused) {
+      if (this.el && this.item.status === "floating") {
+        // กรณี Pause จากการแตะอีกนิ้วระหว่างลาก ให้ยกเลิก drag โดยไม่ตรวจการวาง
+        this.isDragging = false;
+        this.el.style.cursor = "grab";
+        this.el.style.zIndex = "1";
+
+        // ตรึงตำแหน่งที่มองเห็นจริง หาก Pause เกิดระหว่าง fly-in หรือ nudge transition
+        const currentRect = this.el.getBoundingClientRect();
+        const containerRect = this.container.getBoundingClientRect();
+        this.stopFloating();
+        this.el.style.transition = "";
+        this.el.style.left = `${currentRect.left - containerRect.left}px`;
+        this.el.style.top = `${currentRect.top - containerRect.top}px`;
+      } else {
+        this.stopFloating();
+      }
+      return;
+    }
+
+    this.startFloating();
   }
 
   // snapToCorrect = ย้าย item เข้าไปใน .scene พร้อมวางที่ correctPosition (flat coordinate)

@@ -5,7 +5,7 @@ A learn-to-code project, built through making a tidying game (drag items into co
 
 ## Core docs (always read before writing code)
 - `docs/GDD.md` — full game mechanics
-- `docs/user-stories.md` — 19 requirements
+- `docs/user-stories.md` — 23 requirements
 - `docs/SDS.md` — technical design: data structures, placement thresholds, state management
 
 ## Current stack (Phase 1-3 of the plan)

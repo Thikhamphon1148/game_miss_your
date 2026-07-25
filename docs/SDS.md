@@ -238,3 +238,63 @@ incorrect drop, and stops permanently after a correct placement.
   multiple animation systems from writing `left`/`top` at the same time.
 - Items are clamped inside the viewport with a small edge padding and automatically
   adapt their collision bounds to the current viewport size.
+
+## 11. Progress Persistence
+
+Unlocked level ids are stored in browser `localStorage` under the versioned key
+`tidying-game.progress.v1`. The game loads this data before its first render and
+saves it immediately after a level win unlocks the next level.
+
+- `src/core/progress.ts` owns pure validation and level-update logic.
+- `src/data/progressStorage.ts` is the browser storage adapter.
+- Only unlocked level ids are saved; level definitions and item data remain in
+  `src/data/level_XX.ts`.
+- Invalid, missing, blocked, or full storage falls back safely without preventing
+  the game from opening.
+- The first level is always unlocked even if saved data is empty or damaged.
+
+## 12. Pause and Exit Controls
+
+`GameControls` renders pause/exit buttons in `hud-layer` and a full-screen pause
+overlay above the scene, floating items, and other HUD controls.
+
+- Pause is runtime state inside the current `renderPlaying()` session, not a new
+  `AppState`; the current level and its item objects stay intact.
+- Timer interval callbacks return without decrementing while paused.
+- `ItemView.setPaused()` cancels its animation frame and preserves velocity, then
+  restarts from the same position and direction on resume.
+- Pausing during fly-in, nudge, or drag freezes the element at its currently visible
+  position instead of jumping to the transition destination.
+- Exit stops the timer, discards the unfinished level copy, and returns to
+  `level_select`. It does not write progress.
+
+## 13. Graphics Asset System
+
+Level graphics remain data-driven and optional:
+
+```typescript
+interface SceneItem {
+  sprite?: string;
+  targetSprite?: string;
+}
+
+interface Level {
+  backgroundScene: string;
+}
+```
+
+- `src/graphics/assetLoader.ts` collects unique background, item, and target image
+  sources before a level starts.
+- The loading screen reports completed assets and the game timer does not start
+  until loading finishes.
+- Browser image requests are cached as promises, so duplicate and concurrent
+  requests reuse the same load.
+- Each browser image request has a 10-second timeout; failed requests are removed
+  from cache so a later level entry can retry them.
+- A failed asset is reported but never rejects the whole level.
+- `SceneView` uses the existing green scene when its background fails.
+- `ItemView` removes its colored-box fallback only after a sprite's `load` event.
+- Target spots similarly retain their colored-circle fallback until the target
+  image has loaded.
+- Pixel-art images use `image-rendering: pixelated`; item and target images use
+  `object-fit: contain` to preserve aspect ratio.

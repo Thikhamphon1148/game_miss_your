@@ -14,6 +14,9 @@ export interface SceneItem {
   status: ItemStatus;
   correctPosition: { x: number; y: number }; // พิกัดที่ "ถูกต้อง" ใช้คำนวณระยะห่างตอนวาง
   currentPosition: { x: number; y: number }; // พิกัดปัจจุบัน ถ้าวางผิดจะ reset กลับจุดนี้
+  // sprite/targetSprite เป็น optional (?) — ด่านเก่าที่ยังไม่มีภาพยังใช้กล่องสีได้ตามปกติ
+  sprite?: string;       // path ภาพ item พื้นหลังโปร่งใส
+  targetSprite?: string; // path ภาพเงา/outline ที่ตำแหน่งเป้าหมาย
   // { x: number; y: number } คือ inline object type — นิยาม shape ตรงนี้เลย ไม่แยกสร้าง interface ใหม่
   // เพราะ coordinate มีแค่ 2 field ไม่ซับซ้อนพอจะแยก
 }
