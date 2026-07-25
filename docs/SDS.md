@@ -66,7 +66,7 @@ function onItemDrop(item: SceneItem, level: Level) {
     item.status = "placed";
     if (checkLevelComplete(level)) { /* trigger level_won */ }
   } else {
-    // bounce back to currentPosition before drag started
+    // nudge away from the target, then resume zero-gravity drifting
   }
 }
 ```
@@ -191,7 +191,7 @@ Lightweight MVC + Component-based:
 - `components/` = View, owns its own rendering + event handling per screen element
 - Rationale: enables TDD on core logic without overengineering (full Clean Architecture deemed unnecessary for this project's scale)
 
-## 10. Scene Navigation & Floating Items (planned, not yet implemented)
+## 10. Scene Navigation & Floating Items (implemented)
 
 Three additions agreed on 2026-07-12, layered on top of the existing zoom-to-cursor/pinch-to-zoom system (section 6, `SceneView.ts`).
 
@@ -221,3 +221,20 @@ The actual concept, clarified after trying the original `bounceBack()` behavior 
 - Direction computed via `sceneFlatToClient(sceneEl, item.correctPosition.x, item.correctPosition.y)` (the shared coordinate module, already zoom/pan-aware) to find the target's current on-screen position, then normalizing the vector from target → item's current center.
 - A short CSS `transition` (`left`/`top`, 150ms) gives a "spring out" feel; cleared both after the timeout and defensively at the start of the next `onPointerDown` (so a fresh drag never has transition-induced lag following the mouse).
 - Components-only change (no `core/` logic touched — `isPlacedCorrectly`/`checkLevelComplete` are unaffected, since they only ever cared about the position at drop time, not what happens visually afterward).
+
+### 10.4 Continuous zero-gravity drift
+
+After the fly-out animation from the box, every floating item receives a slow random
+2D velocity and moves continuously via `requestAnimationFrame()`. It reflects from
+the viewport edges, pauses immediately while being dragged, resumes after an
+incorrect drop, and stops permanently after a correct placement.
+
+- Motion state (`velocityX`, `velocityY`, animation frame id) belongs to `ItemView`;
+  it is visual runtime state and does not belong in `GameState` or `SceneItem`.
+- Movement is time-based (`pixels per second × frame delta`), so it has consistent
+  speed across 60Hz and 120Hz displays.
+- Frame delta is capped to prevent a large jump after returning from a background tab.
+- Fly-out and wrong-placement transitions finish before drifting resumes, preventing
+  multiple animation systems from writing `left`/`top` at the same time.
+- Items are clamped inside the viewport with a small edge padding and automatically
+  adapt their collision bounds to the current viewport size.

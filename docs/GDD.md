@@ -4,9 +4,9 @@
 A tidying game where the player drags floating items into their correct spots in a scene. Goal of the project: learning to code, not the game itself.
 
 ## Core Loop
-1. Tap the box → one item floats out (tap repeatedly to release more, up to all at once)
+1. Tap the box → one item flies out and keeps drifting in zero gravity (tap repeatedly to release more, up to all at once)
 2. Drag a floating item into the scene
-3. Correct spot → item snaps in place. Wrong spot → item bounces back to its floating position, unlimited retries, no penalty
+3. Correct spot → item snaps in place. Wrong spot → item is nudged away from the target and resumes drifting, unlimited retries, no penalty
 4. All items placed before time runs out → level won
 
 ## Rules
@@ -24,7 +24,7 @@ A tidying game where the player drags floating items into their correct spots in
 ## Camera / View
 - Isometric scene floating center-screen (diamond layout), not full-screen flat
 - Zoom in/out supported
-- Floating (unplaced) items appear outside the scene boundary, around the screen edges
+- Floating (unplaced) items drift continuously in screen space and bounce off viewport edges
 
 ## Visual Style
 - Target: warm pixel art, Stardew Valley-inspired

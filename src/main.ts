@@ -153,7 +153,7 @@ function renderPlaying() {
   // left/top ของ item จึงเป็นพิกัด viewport โดยตรง ไม่ต้องลบ offset ของ container
   const sceneRect = sceneEl.getBoundingClientRect();
 
-  // releasedCount = นับว่ามีกี่ชิ้นถูกปล่อยออกมาแล้ว ใช้กระจายตำแหน่งลอยไม่ให้ทับกัน
+  // releasedCount = นับว่ามีกี่ชิ้นถูกปล่อยออกมาแล้ว ใช้กระจายจุดเริ่มลอยไม่ให้ทับกัน
   let releasedCount = 0;
 
   // feedbackEffects = เล่น animation ตอนวาง item ถูกตำแหน่ง
@@ -205,7 +205,7 @@ function renderPlaying() {
       }
     });
 
-    // จุดเริ่มลอย = ตำแหน่งปุ่มกล่องบนจอตอนนี้ (ถ้ายังหาปุ่มไม่เจอ ใช้จุดจอดพักตรงๆ เหมือนเดิม)
+    // จุดเริ่มลอย = ตำแหน่งปุ่มกล่องบนจอตอนนี้ (ถ้ายังหาปุ่มไม่เจอ ใช้จุดส่งต่อโดยตรง)
     // items-layer เป็น position:fixed; inset:0 → left/top ใช้แทนพิกัด client ได้ตรงๆ (เหมือน nudgeWrong())
     const boxEl = boxButton.getEl();
     if (boxEl) {

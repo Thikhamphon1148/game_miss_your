@@ -7,10 +7,10 @@
 2. As a player, I want to know which levels are locked, so I know what to clear first.
 
 ### Item handling
-3. As a player, I want to tap the box to release one item, so I can start placing it.
+3. As a player, I want to tap the box to release one item that keeps drifting in zero gravity, so I can start placing it.
 4. As a player, I want to tap the box repeatedly, so I can control the pace of how many items appear.
 5. As a player, I want to drag a floating item into the scene, so I can place it.
-6. As a player, I want a wrongly-placed item to bounce back, so I can retry without penalty.
+6. As a player, I want a wrongly-placed item to be nudged away and resume drifting, so I can retry without penalty.
 7. As a player, I want sound + animation on correct placement, so I know immediately it worked.
 
 ### View & controls
